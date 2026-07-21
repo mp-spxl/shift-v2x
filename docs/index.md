@@ -1,20 +1,32 @@
-# SHIFT2SDV Zenoh: Edge to Cloud
+# SHIFT2SDV V2X: Edge to Cloud
 
 This repository demonstrates an Eclipse Zenoh edge-cloud path:
 
-- edge service (publisher)
+- edge client (publisher) — run locally with the `shift2sdv` SDK
 - edge router
 - cloud router
-- cloud service (subscriber)
+- cloud client (subscriber) — run locally with the `shift2sdv` SDK
 
 The baseline deployment uses plain TCP and Docker Compose so you can validate message flow quickly.
 
 ## What You Get
 
-- A local topology with two Zenoh routers connected over a router backbone.
-- A Python edge service that publishes telemetry periodically.
-- A Python cloud service that subscribes to edge data and prints received samples.
+- A local topology with two Zenoh routers managed by Docker Compose.
+- A reusable Python SDK (`shift2sdv`) in `libs/` that wraps the raw Zenoh client behind a clean, high-level interface.
+- Example service implementations in `services/` that use the SDK.
 - MkDocs documentation and a tutorial for client setup and verification.
+
+## Repository Layout
+
+```
+config/          Zenoh router configuration files
+docs/            This documentation
+libs/
+  shift2sdv/     Python SDK (ShiftClient, Publisher, Subscriber)
+services/
+  edge-service/  Example telemetry publisher (uses shift2sdv)
+  cloud-service/ Example telemetry subscriber (uses shift2sdv)
+```
 
 ## Quick Links
 

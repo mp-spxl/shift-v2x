@@ -1,6 +1,6 @@
-# SHIFT2SDV Zenoh setup
+# SHIFT2SDV V2X setup
 
-Edge-to-cloud Eclipse Zenoh repository with this path:
+Tutorial to setup an Edge-to-cloud communication based on Eclipse Zenoh:
 
 - edge service -> edge router -> cloud router -> cloud service
 

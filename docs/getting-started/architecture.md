@@ -4,29 +4,48 @@ This setup models two network zones connected through routers.
 
 ## Data Path
 
-1. Edge publisher writes telemetry on `demo/edge/telemetry`.
+1. Edge client writes telemetry on `demo/edge/telemetry` using the `shift2sdv` SDK.
 2. `edge-router` receives the publication.
 3. `edge-router` forwards to `cloud-router` using its configured upstream connect endpoint.
-4. Cloud subscriber receives the sample by subscribing to `demo/edge/**`.
+4. Cloud client receives the sample by subscribing to `demo/edge/**`.
 
 ## Topology Diagram
 
 ```mermaid
 flowchart LR
-    ES[edge-service\nPython publisher]
+    SDK[shift2sdv SDK\nlibs/]
+    EC[edge client\nPython publisher]
     ER[edge-router\nzenohd :7447]
     CR[cloud-router\nzenohd :7448]
-    CS[cloud-service\nPython subscriber]
+    CC[cloud client\nPython subscriber]
 
-    ES --> ER
+    SDK --> EC
+    SDK --> CC
+    EC --> ER
     ER --> CR
-    CR --> CS
+    CR --> CC
 ```
+
+## SDK Layer
+
+Clients use the `shift2sdv` Python SDK (`libs/shift2sdv/`) instead of calling the raw
+Zenoh API directly. The SDK provides:
+
+| Class | Purpose |
+|---|---|
+| `ShiftClient` | Manages the Zenoh session (config, connect-with-retry, lifecycle) |
+| `Publisher` | Wraps `session.declare_publisher`; accepts `dict`, `str`, or `bytes` |
+| `Subscriber` | Wraps `session.declare_subscriber`; iterator or callback mode |
+| `Sample` | Decoded sample dataclass (auto-parses JSON payloads) |
+
+Configuration is read from environment variables (`ZENOH_CONNECT`, `ZENOH_CONNECT_RETRIES`,
+`ZENOH_CONNECT_RETRY_DELAY_SEC`) with sensible defaults, and can be overridden via constructor
+arguments.
 
 ## Network Design
 
-- `edge-service` and `edge-router` share the `edge` Docker network.
-- `cloud-service` and `cloud-router` share the `cloud` Docker network.
-- Routers also share `backbone` so they can connect to each other.
+- The `edge-router` and `cloud-router` are managed by Docker Compose.
+- Clients connect directly to routers over TCP (host ports `17447` for edge, `17448` for cloud).
+- Routers share a `backbone` network so they can peer with each other.
 
-This preserves the edge and cloud split while still enabling deterministic router peering.
+This preserves the edge and cloud split while keeping client code free of container dependencies.

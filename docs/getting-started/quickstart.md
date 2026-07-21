@@ -3,16 +3,17 @@
 ## Prerequisites
 
 - Docker and Docker Compose
-- Optional for docs preview: Python 3.10+
+- Python 3.10+ with the `shift2sdv` SDK installed (`pip install -e libs/`)
 
-## Start The Stack
+## Start The Routers
 
 From repository root:
 
 ```bash
-docker compose down --remove-orphans
-docker compose up -d --build
+docker compose up -d
 ```
+
+This starts `edge-router` (port `17447`) and `cloud-router` (port `17448`).
 
 ## Validate Router Connectivity
 
@@ -25,17 +26,33 @@ You should see each router listening on its configured TCP endpoint and a peer l
 
 ## Validate End-to-End Data
 
+Open two terminals. In the first, start a subscriber against the cloud router:
+
 ```bash
-docker compose logs edge-service --tail=20
-docker compose logs cloud-service --tail=20
+python -c "
+from shift2sdv import ShiftClient
+with ShiftClient(locator='tcp/localhost:17448') as client:
+    with client.subscriber('demo/edge/**') as sub:
+        for sample in sub:
+            print(sample.key_expr, sample.payload)
+"
 ```
 
-Expected behavior:
+In the second, publish from the edge:
 
-- `edge-service` prints `put` lines with incrementing counters.
-- `cloud-service` prints `recv` lines containing the same JSON payloads.
+```bash
+python -c "
+from shift2sdv import ShiftClient
+with ShiftClient(locator='tcp/localhost:17447') as client:
+    with client.publisher('demo/edge/telemetry') as pub:
+        pub.put({'source': 'quickstart', 'value': 42})
+print('sent')
+"
+```
 
-## Stop The Stack
+The subscriber terminal should print the received payload.
+
+## Stop The Routers
 
 ```bash
 docker compose down
