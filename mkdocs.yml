@@ -1,0 +1,21 @@
+site_name: SHIFT2SDV Zenoh Edge Cloud
+site_description: Edge-to-cloud data flow with Eclipse Zenoh
+repo_name: shift-zenoh
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Architecture: getting-started/architecture.md
+      - Quickstart: getting-started/quickstart.md
+  - Tutorial:
+      - Edge to Cloud Client: tutorial/edge-to-cloud-client.md
+      - Troubleshooting: tutorial/troubleshooting.md
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences

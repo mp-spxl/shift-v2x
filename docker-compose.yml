@@ -1,0 +1,58 @@
+services:
+  edge-router:
+    image: eclipse/zenoh:latest
+    container_name: edge-router
+    command: ["-c", "/etc/zenoh/config.json5"]
+    volumes:
+      - ./config/edge-router.json5:/etc/zenoh/config.json5:ro
+    ports:
+      - "17447:7447"
+    networks:
+      - edge
+      - backbone
+
+  cloud-router:
+    image: eclipse/zenoh:latest
+    container_name: cloud-router
+    command: ["-c", "/etc/zenoh/config.json5"]
+    volumes:
+      - ./config/cloud-router.json5:/etc/zenoh/config.json5:ro
+    ports:
+      - "17448:7448"
+    networks:
+      - cloud
+      - backbone
+
+  edge-service:
+    build:
+      context: ./services/edge-service
+    container_name: edge-service
+    environment:
+      ZENOH_CONNECT: tcp/edge-router:7447
+      ZENOH_KEYEXPR: demo/edge/telemetry
+      PUBLISH_INTERVAL_SEC: "1.0"
+      EDGE_SERVICE_NAME: edge-sim-01
+    depends_on:
+      - edge-router
+    networks:
+      - edge
+
+  cloud-service:
+    build:
+      context: ./services/cloud-service
+    container_name: cloud-service
+    environment:
+      ZENOH_CONNECT: tcp/cloud-router:7448
+      ZENOH_KEYEXPR: demo/edge/**
+    depends_on:
+      - cloud-router
+    networks:
+      - cloud
+
+networks:
+  edge:
+    driver: bridge
+  cloud:
+    driver: bridge
+  backbone:
+    driver: bridge
