@@ -8,7 +8,6 @@ services:
     ports:
       - "17447:7447"
     networks:
-      - edge
       - backbone
 
   cloud-router:
@@ -20,13 +19,8 @@ services:
     ports:
       - "17448:7448"
     networks:
-      - cloud
       - backbone
 
 networks:
-  edge:
-    driver: bridge
-  cloud:
-    driver: bridge
   backbone:
     driver: bridge

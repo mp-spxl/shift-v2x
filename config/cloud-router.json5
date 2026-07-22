@@ -5,5 +5,5 @@
   },
   connect: {
     endpoints: [],
-  },
+  }
 }

@@ -30,8 +30,8 @@ Open two terminals. In the first, start a subscriber against the cloud router:
 
 ```bash
 python -c "
-from shift2sdv import ShiftClient
-with ShiftClient(locator='tcp/localhost:17448') as client:
+from shift2sdv import V2XClient
+with V2XClient(locator='tcp/localhost:17448') as client:
     with client.subscriber('demo/edge/**') as sub:
         for sample in sub:
             print(sample.key_expr, sample.payload)
@@ -42,8 +42,8 @@ In the second, publish from the edge:
 
 ```bash
 python -c "
-from shift2sdv import ShiftClient
-with ShiftClient(locator='tcp/localhost:17447') as client:
+from shift2sdv import V2XClient
+with V2XClient(locator='tcp/localhost:17447') as client:
     with client.publisher('demo/edge/telemetry') as pub:
         pub.put({'source': 'quickstart', 'value': 42})
 print('sent')

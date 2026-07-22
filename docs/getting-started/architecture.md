@@ -33,7 +33,7 @@ Zenoh API directly. The SDK provides:
 
 | Class | Purpose |
 |---|---|
-| `ShiftClient` | Manages the Zenoh session (config, connect-with-retry, lifecycle) |
+| `V2XClient` | Manages the Zenoh session (config, connect-with-retry, lifecycle) |
 | `Publisher` | Wraps `session.declare_publisher`; accepts `dict`, `str`, or `bytes` |
 | `Subscriber` | Wraps `session.declare_subscriber`; iterator or callback mode |
 | `Sample` | Decoded sample dataclass (auto-parses JSON payloads) |
@@ -49,3 +49,16 @@ arguments.
 - Routers share a `backbone` network so they can peer with each other.
 
 This preserves the edge and cloud split while keeping client code free of container dependencies.
+
+## HTTP API Access (Optional)
+
+The Zenoh routers can optionally expose an HTTP API for introspection and debugging when built with the HTTP plugin enabled. The `V2XClient` SDK provides methods to interact with HTTP-enabled routers:
+
+```python
+# These methods work when a router has HTTP enabled:
+info = client.info()  # Fetch router stats
+client.http_put("key/expr", data)  # Publish via HTTP
+data = client.http_get("key/expr")  # Query via HTTP
+```
+
+To enable HTTP support in your routers, build a custom Zenoh image that includes the [HTTP plugin](https://github.com/eclipse-zenoh/zenoh/tree/main/plugins/zenoh-plugin-http) and configure it in the router's JSON5 config file.

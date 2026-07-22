@@ -40,7 +40,7 @@ class Sample:
 class Subscriber:
     """A thin wrapper around a zenoh subscriber.
 
-    Instances are created by :meth:`ShiftClient.subscriber` and should be used
+    Instances are created by :meth:`V2XClient.subscriber` and should be used
     as a context manager.
 
     **Callback mode** – supply *on_sample* to handle messages asynchronously::

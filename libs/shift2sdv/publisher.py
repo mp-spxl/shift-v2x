@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 class Publisher:
     """A thin wrapper around a zenoh publisher.
 
-    Instances are created by :meth:`ShiftClient.publisher` and should be used
+    Instances are created by :meth:`V2XClient.publisher` and should be used
     as a context manager::
 
         with client.publisher("demo/edge/telemetry") as pub:

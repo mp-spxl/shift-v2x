@@ -13,14 +13,14 @@ The SDK depends on `eclipse-zenoh>=1.0.0` and Python 3.10+.
 
 ---
 
-## `ShiftClient`
+## `V2XClient`
 
 Main entry point. Manages the Zenoh session lifecycle.
 
 ```python
-from shift2sdv import ShiftClient
+from shift2sdv import V2XClient
 
-with ShiftClient(locator="tcp/edge-router:7447") as client:
+with V2XClient(locator="tcp/edge-router:7447") as client:
     ...
 ```
 
@@ -37,10 +37,35 @@ with ShiftClient(locator="tcp/edge-router:7447") as client:
 
 | Method | Returns | Description |
 |---|---|---|
-| `open()` | `ShiftClient` | Open the Zenoh session (called automatically by `__enter__`) |
+| `open()` | `V2XClient` | Open the Zenoh session (called automatically by `__enter__`) |
 | `close()` | `None` | Close the session |
 | `publisher(key_expr)` | `Publisher` | Declare a publisher for the given key expression |
 | `subscriber(key_expr, on_sample=None)` | `Subscriber` | Declare a subscriber (iterator or callback mode) |
+| `info()` | `dict` | Fetch router info via HTTP API |
+| `http_get(key_expr)` | `Any` | Query data via HTTP GET |
+| `http_put(key_expr, payload)` | `None` | Publish data via HTTP PUT |
+
+### HTTP API Methods
+
+The client can interact with Zenoh routers via HTTP when the HTTP plugin is enabled. These methods are available but will fail if the router doesn't have HTTP support:
+
+```python
+# Get router info
+info = client.info()
+print(info)  # {'version': '...', 'mode': 'router', ...}
+
+# Query data (HTTP GET)
+data = client.http_get("demo/edge/telemetry")
+
+# Publish data (HTTP PUT)
+client.http_put("demo/edge/telemetry", {"temperature_c": 21.5})
+```
+
+HTTP ports are automatically derived from the Zenoh locator: TCP port `P` maps to HTTP port `P + 553`.
+For example, `tcp/localhost:7447` → `http://localhost:8000`.
+
+!!! note
+    HTTP support requires building a custom Zenoh image with the [HTTP plugin](https://github.com/eclipse-zenoh/zenoh/tree/main/plugins/zenoh-plugin-http) enabled. The default docker-compose setup uses the standard `eclipse/zenoh:latest` image without HTTP support.
 
 ---
 

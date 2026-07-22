@@ -31,11 +31,11 @@ Initialize the client in your code, for example:
 
 ```python
 import time
-from shift2sdv import ShiftClient
+from shift2sdv import V2XClient
 
 keyexpr = "demo/edge/telemetry"
 
-with ShiftClient(locator="tcp/localhost:17447") as client:
+with V2XClient(locator="tcp/localhost:17447") as client:
     with client.publisher(keyexpr) as pub:
         for i in range(10):
             payload = {"source": "edge-client", "counter": i}
@@ -49,9 +49,9 @@ with ShiftClient(locator="tcp/localhost:17447") as client:
 In a second terminal, start a local subscriber connected to the cloud router:
 
 ```python
-from shift2sdv import ShiftClient
+from shift2sdv import V2XClient
 
-with ShiftClient(locator="tcp/localhost:17448") as client:
+with V2XClient(locator="tcp/localhost:17448") as client:
     with client.subscriber("demo/edge/**") as sub:
         for sample in sub:
             print(f"[cloud] key={sample.key_expr} payload={sample.payload}")

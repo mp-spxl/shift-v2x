@@ -1,4 +1,4 @@
-# SHIFT2SDV V2X: Edge to Cloud
+# SHIFT2SDV V2X: Vehicle to Cloud communication
 
 This repository demonstrates an Eclipse Zenoh edge-cloud path:
 
@@ -22,7 +22,7 @@ The baseline deployment uses plain TCP and Docker Compose so you can validate me
 config/          Zenoh router configuration files
 docs/            This documentation
 libs/
-  shift2sdv/     Python SDK (ShiftClient, Publisher, Subscriber)
+  shift2sdv/     Python SDK (V2XClient, Publisher, Subscriber)
 services/
   edge-service/  Example telemetry publisher (uses shift2sdv)
   cloud-service/ Example telemetry subscriber (uses shift2sdv)

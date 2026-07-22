@@ -41,4 +41,3 @@ Open `http://127.0.0.1:8000`.
 ## Tutorial
 
 Follow the edge client tutorial in `docs/tutorial/edge-to-cloud-client.md` to send data from an edge client and receive it in cloud service.
-# shift-v2x

@@ -5,5 +5,5 @@
   },
   connect: {
     endpoints: ["tcp/cloud-router:7448"],
-  },
+  }
 }

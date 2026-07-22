@@ -6,9 +6,9 @@ WORKDIR /app
 COPY libs/ /libs/
 RUN pip install --no-cache-dir /libs/
 
-COPY services/edge-service/requirements.txt requirements.txt
+COPY edge-service/requirements.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY services/edge-service/main.py main.py
+COPY edge-service/main.py main.py
 
 CMD ["python", "-u", "/app/main.py"]

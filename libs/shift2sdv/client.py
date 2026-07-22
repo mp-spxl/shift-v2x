@@ -1,21 +1,25 @@
-"""ShiftClient – the main entry point for the shift2sdv SDK."""
+"""V2XClient – the main entry point for the shift2sdv SDK."""
 
 from __future__ import annotations
 
+import json
 import logging
 import os
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
+from urllib.parse import urlparse
 
+import requests
 import zenoh
 
 from ._session import build_config, open_session_with_retry
 from .publisher import Publisher
+from .queryable import Queryable, QueryHandler
 from .subscriber import Sample, Subscriber
 
 logger = logging.getLogger(__name__)
 
 
-class ShiftClient:
+class V2XClient:
     """A high-level Zenoh client for the SHIFT edge-to-cloud stack.
 
     The client manages the underlying zenoh session and exposes factory methods
@@ -23,7 +27,7 @@ class ShiftClient:
 
     Usage::
 
-        with ShiftClient(locator="tcp/edge-router:7447") as client:
+        with V2XClient(locator="tcp/edge-router:7447") as client:
             with client.publisher("demo/edge/telemetry") as pub:
                 pub.put({"temperature_c": 21.5})
 
@@ -64,7 +68,11 @@ class ShiftClient:
     # Connection lifecycle
     # ------------------------------------------------------------------
 
-    def open(self) -> "ShiftClient":
+    def is_connected(self) -> bool:
+        """Return True if the Zenoh session is currently open."""
+        return self._session is not None
+
+    def open(self) -> "V2XClient":
         """Open the zenoh session.  Called automatically when used as a context manager."""
         zenoh.init_log_from_env_or(self._log_level)
         config = build_config(self._locator)
@@ -100,11 +108,94 @@ class ShiftClient:
         """
         return Subscriber(self._require_session(), key_expr, on_sample)
 
+    def queryable(
+        self,
+        key_expr: str,
+        handler: QueryHandler,
+    ) -> Queryable:
+        """Declare and return a :class:`Queryable` for *key_expr*.
+
+        *handler* is a callable that takes a key expression string and returns
+        a response payload (str, bytes, dict, or list).
+        """
+        return Queryable(self._require_session(), key_expr, handler)
+
+    def query_data(self, key_expr: str, timeout_sec: float = 5.0) -> Any:
+        """Query data from a key expression via Zenoh query.
+
+        Parameters
+        ----------
+        key_expr : str
+            Key expression to query, e.g. "demo/cloud/firmware".
+        timeout_sec : float
+            Query timeout in seconds. Defaults to 5.0.
+
+        Returns
+        -------
+        Any
+            First response payload (parsed JSON if applicable, otherwise raw text).
+
+        Raises
+        ------
+        RuntimeError
+            If no responses are received within the timeout.
+        """
+        import time
+        
+        session = self._require_session()
+        logger.debug("querying '%s' with timeout %.1fs", key_expr, timeout_sec)
+        
+        start_time = time.time()
+        received_response = False
+        
+        try:
+            # Get the receiver - session.get() blocks and collects replies
+            receiver = session.get(key_expr)
+            logger.debug("receiver created, listening for replies...")
+            
+            # Iterate through replies
+            for reply in receiver:
+                elapsed = time.time() - start_time
+                if elapsed > timeout_sec:
+                    logger.debug("timeout exceeded after %.2fs", elapsed)
+                    break
+                
+                try:
+                    logger.debug("processing reply: %s", type(reply).__name__)
+                    # Try to get the sample - ok might be a property or method
+                    if callable(reply.ok):
+                        sample = reply.ok()
+                    else:
+                        sample = reply.ok
+                    
+                    logger.debug("extracted sample: %s", type(sample).__name__)
+                    response_str = sample.payload.to_string()
+                    logger.debug("query response on '%s': %s", key_expr, response_str)
+                    received_response = True
+                    
+                    try:
+                        return json.loads(response_str)
+                    except json.JSONDecodeError:
+                        return response_str
+                except Exception as e:
+                    logger.debug("skipping error reply: %s", e)
+                    continue
+        except Exception as e:
+            logger.debug("query iteration error: %s", e)
+            if not received_response:
+                raise RuntimeError(
+                    f"Failed to query '{key_expr}': {e}"
+                )
+        
+        raise RuntimeError(
+            f"No responses received for query '{key_expr}' within {timeout_sec}s"
+        )
+
     # ------------------------------------------------------------------
     # Context-manager support
     # ------------------------------------------------------------------
 
-    def __enter__(self) -> "ShiftClient":
+    def __enter__(self) -> "V2XClient":
         return self.open()
 
     def __exit__(self, *_: object) -> None:
@@ -117,6 +208,6 @@ class ShiftClient:
     def _require_session(self) -> zenoh.Session:
         if self._session is None:
             raise RuntimeError(
-                "ShiftClient is not connected. Call open() or use it as a context manager."
+                "V2XClient is not connected. Call open() or use it as a context manager."
             )
         return self._session

@@ -1,36 +1,36 @@
 services:
   edge-service:
     build:
-      context: .
-      dockerfile: services/edge-service/Dockerfile
+      context: ..
+      dockerfile: ./example/Dockerfile
     container_name: edge-service
+    command: ["python", "-u", "/app/edge-service/main.py"]
     environment:
       ZENOH_CONNECT: tcp/edge-router:7447
       ZENOH_KEYEXPR: demo/edge/telemetry
       PUBLISH_INTERVAL_SEC: "1.0"
       EDGE_SERVICE_NAME: edge-sim-01
-    depends_on:
-      - edge-router
+      PYTHONUNBUFFERED: "1"
+      LOG_LEVEL: "DEBUG"
     networks:
-      - edge
+      - backbone
+    depends_on:
+      - cloud-service
 
   cloud-service:
     build:
-      context: .
-      dockerfile: services/cloud-service/Dockerfile
+      context: ..
+      dockerfile: ./example/Dockerfile
     container_name: cloud-service
+    command: ["python", "-u", "/app/cloud-service/main.py"]
     environment:
       ZENOH_CONNECT: tcp/cloud-router:7448
       ZENOH_KEYEXPR: demo/edge/**
-    depends_on:
-      - cloud-router
+      PYTHONUNBUFFERED: "1"
+      LOG_LEVEL: "DEBUG"
     networks:
-      - cloud
+      - backbone
 
 networks:
-  edge:
-    driver: bridge
-  cloud:
-    driver: bridge
   backbone:
-    driver: bridge
+    external: true
