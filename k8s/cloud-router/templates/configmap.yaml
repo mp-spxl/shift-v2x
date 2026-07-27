@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cloud-router.fullname" . }}-config
+  labels:
+    {{- include "cloud-router.labels" . | nindent 4 }}
+data:
+  config.json5: |
+    {
+      mode: {{ .Values.router.mode | quote }},
+      listen: {
+        endpoints: [
+{{- range .Values.router.listenEndpoints }}
+          {{ . | quote }},
+{{- end }}
+        ],
+      },
+      connect: {
+        endpoints: [
+{{- range .Values.router.connectEndpoints }}
+          {{ . | quote }},
+{{- end }}
+        ],
+      },
+      {{- if .Values.tls.enabled }}
+      transport: {
+        link: {
+          protocols: ["tls", "tcp"],
+          tls: {
+            listen_certificate: "/etc/zenoh/tls/tls.crt",
+            listen_private_key: "/etc/zenoh/tls/tls.key",
+            // Require client certificate for mutual TLS (mTLS)
+            "enable_mtls": true,
+            // Trust certificates signed by this CA
+            root_ca_certificate: "/etc/zenoh/tls/ca.crt",
+          },
+        },
+      },
+      {{- end }}
+    }

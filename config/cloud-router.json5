@@ -1,9 +1,22 @@
 {
   mode: "router",
   listen: {
-    endpoints: ["tcp/0.0.0.0:7448"],
+    endpoints: ["tls/0.0.0.0:7448"],
   },
   connect: {
     endpoints: [],
-  }
+  },
+  transport: {
+    link: {
+      protocols: ["tls", "tcp"],
+      tls: {
+        listen_certificate: "/etc/zenoh/tls/cloud-router.crt",
+        listen_private_key: "/etc/zenoh/tls/cloud-router.key",
+        // Require client certificate for mutual TLS (mTLS)
+        enable_mtls: true,
+        // Trust certificates signed by this CA
+        root_ca_certificate: "/etc/zenoh/tls/ca.crt",
+      },
+    },
+  },
 }

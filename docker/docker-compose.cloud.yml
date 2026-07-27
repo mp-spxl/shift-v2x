@@ -1,0 +1,16 @@
+services:
+  cloud-router:
+    image: eclipse/zenoh:latest
+    container_name: cloud-router
+    command: ["-c", "/etc/zenoh/config.json5"]
+    volumes:
+      - ../config/cloud-router.json5:/etc/zenoh/config.json5:ro
+      - ../config/tls:/etc/zenoh/tls:ro
+    ports:
+      - "17448:7448"
+    networks:
+      - backbone
+
+networks:
+  backbone:
+    external: true

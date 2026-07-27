@@ -4,3 +4,7 @@ __pycache__/
 .env
 site/
 .DS_Store
+config/tls/
+# Additional security: explicitly ignore TLS private keys everywhere
+*.key
+ca.srl

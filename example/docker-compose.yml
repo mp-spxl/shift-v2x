@@ -12,12 +12,12 @@ services:
       EDGE_SERVICE_NAME: edge-sim-01
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
+    # network_mode: "host"
     networks:
       - backbone
-    depends_on:
-      - cloud-service
 
   cloud-service:
+    image: registry.spindoxlabs.it/shift/cloud-service:latest
     build:
       context: ..
       dockerfile: ./example/Dockerfile
@@ -25,11 +25,14 @@ services:
     command: ["python", "-u", "/app/cloud-service/main.py"]
     environment:
       ZENOH_CONNECT: tcp/cloud-router:7448
+      # ZENOH_CONNECT: tcp/zenoh.shift.spindoxlabs.it:443
       ZENOH_KEYEXPR: demo/edge/**
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
+    # network_mode: "host"
     networks:
       - backbone
+
 
 networks:
   backbone:

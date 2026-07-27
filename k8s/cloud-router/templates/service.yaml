@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cloud-router.fullname" . }}
+  labels:
+    {{- include "cloud-router.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: tcp-router
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.targetPort }}
+      protocol: {{ .Values.service.protocol }}
+      {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePort }}
+      nodePort: {{ .Values.service.nodePort }}
+      {{- end }}
+    - name: tcp-clusterip
+      port: 7449
+      targetPort: 7449
+      protocol: TCP
+  selector:
+    {{- include "cloud-router.selectorLabels" . | nindent 4 }}

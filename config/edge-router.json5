@@ -4,6 +4,19 @@
     endpoints: ["tcp/0.0.0.0:7447"],
   },
   connect: {
-    endpoints: ["tcp/cloud-router:7448"],
-  }
+    endpoints: ["tls/zenoh.shift.spindoxlabs.it:443"],
+  },
+  transport: {
+    link: {
+      protocols: ["tls", "tcp"],
+      tls: {
+        // Verify the server certificate
+        root_ca_certificate: "/etc/zenoh/tls/minica.pem",
+        // Present client certificate for mutual TLS (mTLS)
+        connect_certificate: "/etc/zenoh/tls/zenoh.local/cert.pem",
+        connect_private_key: "/etc/zenoh/tls/zenoh.local/key.pem",
+        "enable_mtls": true,
+      },
+    },
+  },
 }

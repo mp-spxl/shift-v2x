@@ -1,4 +1,4 @@
-"""shift2sdv – a lightweight Python SDK for the SHIFT Zenoh edge-to-cloud stack."""
+"""shift2sdv – a lightweight Python SDK for the SHIFT edge-to-cloud stack."""
 
 from .client import V2XClient
 from .publisher import Publisher

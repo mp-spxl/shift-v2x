@@ -1,0 +1,18 @@
+services:
+  edge-router:
+    image: eclipse/zenoh:latest
+    container_name: edge-router
+    command: ["-c", "/etc/zenoh/config.json5"]
+    volumes:
+      - ../config/edge-router.json5:/etc/zenoh/config.json5:ro
+      - ../config/tls:/etc/zenoh/tls:ro
+    ports:
+      - "17447:7447"
+    networks:
+      - backbone
+    environment:
+      RUST_LOG: debug
+
+networks:
+  backbone:
+    external: true

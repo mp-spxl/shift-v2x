@@ -13,6 +13,12 @@ logger = logging.getLogger(__name__)
 
 def build_config(locator: str) -> zenoh.Config:
     """Return a zenoh client config that connects to *locator* with multicast scouting disabled."""
+    if locator.startswith("wss/"):
+        raise ValueError(
+            "Unsupported Zenoh locator protocol 'wss'. "
+            "Use 'ws/<host>' (for ingress-terminated TLS) or 'tcp/<host>:<port>'."
+        )
+
     cfg = zenoh.Config()
     cfg.insert_json5("mode", json.dumps("client"))
     cfg.insert_json5("connect/endpoints", json.dumps([locator]))

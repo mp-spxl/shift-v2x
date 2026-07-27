@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-service-config
+  labels:
+    app.kubernetes.io/name: cloud-service
+data:
+  ZENOH_CONNECT: tcp/cloud-router:7449
+  ZENOH_KEYEXPR: demo/edge/**
+  ZENOH_FIRMWARE_KEYEXPR: demo/cloud/firmware

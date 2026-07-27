@@ -1,0 +1,63 @@
+replicaCount: 1
+
+image:
+  repository: eclipse/zenoh
+  tag: latest
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext: {}
+
+securityContext: {}
+
+service:
+  type: NodePort
+  port: 7448
+  targetPort: 7448
+  nodePort: 31699
+  protocol: TCP
+
+tls:
+  enabled: true
+  secretName: "cloud-router-tls-secret"
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls:
+    enabled: false
+    secretName: ""
+
+router:
+  mode: router
+  listenEndpoints:
+    - tls/0.0.0.0:7448
+    - tcp/0.0.0.0:7449
+  connectEndpoints: []
+
+resources: {}
+
+env:
+ - name: RUST_LOG
+   value: "debug"
+
+envFrom: []
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
