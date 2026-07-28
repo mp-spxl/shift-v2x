@@ -1,0 +1,18 @@
+services:
+  cloud-router:
+    extends:
+      file: docker-compose.cloud.yml
+      service: cloud-router
+    volumes:
+      - ../config/cloud-router.local.json5:/etc/zenoh/config.json5:ro
+
+  edge-router:
+    extends:
+      file: docker-compose.edge.yml
+      service: edge-router
+    volumes:
+      - ../config/edge-router.local.json5:/etc/zenoh/config.json5:ro
+
+networks:
+  backbone:
+    external: true

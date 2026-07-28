@@ -1,5 +1,11 @@
+
+include:
+  - ../docker/docker-compose.local.yml
+
 services:
   edge-service:
+    depends_on:
+      - edge-router
     build:
       context: ..
       dockerfile: ./example/Dockerfile
@@ -17,6 +23,8 @@ services:
       - backbone
 
   cloud-service:
+    depends_on:
+      - cloud-router
     image: registry.spindoxlabs.it/shift/cloud-service:latest
     build:
       context: ..

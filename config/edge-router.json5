@@ -4,7 +4,7 @@
     endpoints: ["tcp/0.0.0.0:7447"],
   },
   connect: {
-    endpoints: ["tls/zenoh.shift.spindoxlabs.it:443"],
+    endpoints: ["tls/<IP or domain of cloud router>:443"],
   },
   transport: {
     link: {
