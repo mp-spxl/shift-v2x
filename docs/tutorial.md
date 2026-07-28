@@ -2,6 +2,17 @@
 
 This tutorial walks through creating a Zenoh publisher client in edge and observing the payload at cloud.
 
+```mermaid
+flowchart LR
+    A["edge service"] --> B["edge router"] --> C["cloud router"] --> D["cloud service"]
+```
+
+## Prerequisites
+
+- Docker and Docker Compose
+- Python 3.10+ with the `shift2sdv` SDK installed (`pip install -e libs/`)
+
+
 ## 1. Bring Up The Routers
 
 ```bash

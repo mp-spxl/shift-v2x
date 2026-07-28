@@ -1,11 +1,11 @@
 
 
-setup:
+setup/network:
 	docker network create backbone || true
 
 # Tutorial example
 
-start/example: setup
+start/example: setup/network
 	docker compose -f example/docker-compose.yml up --build
 
 stop:
@@ -20,5 +20,7 @@ install/cloud-router:
 start/edge-enabler:
 	docker compose -f docker/docker-compose.edge-enabler.yml up
 
-docs:
-	mkdocs build && mkdocs serve
+documentation:
+	python3 -m venv .venv
+	. .venv/bin/activate && pip install -r requirements-docs.txt
+	. .venv/bin/activate && mkdocs build && mkdocs serve

@@ -1,4 +1,4 @@
-site_name: SHIFT2SDV V2X
+site_name: SHIFT2SDV - V2X Communication
 site_description: Edge-to-cloud data flow with Eclipse Zenoh
 repo_name: shift-zenoh
 theme:
@@ -9,13 +9,16 @@ theme:
     - content.code.copy
 nav:
   - Home: index.md
-  - Getting Started:
-      - Architecture: getting-started/architecture.md
-      - Quickstart: getting-started/quickstart.md
-  - SDK Reference: sdk-reference.md
-  - Tutorial:
-      - Edge to Cloud Client: tutorial/edge-to-cloud-client.md
-      - Troubleshooting: tutorial/troubleshooting.md
+  - Architecture: architecture.md
+  - Usage:
+    - Quickstart: quickstart.md
+  - Development:
+    - Tutorial: tutorial.md
+    - SDK Reference: sdk-reference.md
+    - TODOs: todo.md
+  - Deployment:
+    - TLS authentication: tls.md
+  - Troubleshooting: troubleshooting.md
 markdown_extensions:
   - admonition
   - tables

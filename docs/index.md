@@ -1,4 +1,4 @@
-# SHIFT2SDV V2X: Vehicle to Cloud communication
+# SHIFT2SDV - V2X Communication
 
 This repository demonstrates an Eclipse Zenoh edge-cloud path:
 
@@ -13,8 +13,7 @@ The baseline deployment uses plain TCP and Docker Compose so you can validate me
 
 - A local topology with two Zenoh routers managed by Docker Compose.
 - A reusable Python SDK (`shift2sdv`) in `libs/` that wraps the raw Zenoh client behind a clean, high-level interface.
-- Example service implementations in `services/` that use the SDK.
-- MkDocs documentation and a tutorial for client setup and verification.
+- Example service implementations in `example/` that use the SDK.
 
 ## Repository Layout
 
@@ -34,3 +33,13 @@ services/
 - [Quickstart](getting-started/quickstart.md)
 - [Tutorial: Edge Client to Cloud Service](tutorial/edge-to-cloud-client.md)
 - [Troubleshooting](tutorial/troubleshooting.md)
+- [TODOs](tutorial/TODOs.md)
+
+## How to build this documentation
+To build the documentation, clone the repository and run:
+
+```bash
+make documentation
+```
+
+Then open the url [http://127.0.0.1:8000](http://127.0.0.1:8000) in a browser.
