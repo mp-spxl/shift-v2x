@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This repository provides a SDK for edge-to-cloud V2X (vehicle-to-everything) communication built on [Eclipse Zenoh](https://zenoh.io). It provides a high-level, declarative interface for managing distributed publish-subscribe messaging between edge services (deployed in-vehicle) and cloud services (deployed off-vehicle). This documentation includes a complete [quickstart example](quickstart.md) with a working edge-cloud architecture and an in-depth [tutorial](tutorial.md) with real-world patterns.
+This repository provides a SDK for edge-to-cloud V2X (vehicle-to-everything) communication built on [Eclipse Zenoh](https://zenoh.io). It provides a high-level, declarative interface for managing distributed publish-subscribe messaging between edge services (deployed in-vehicle) and cloud services (deployed off-vehicle). This documentation includes a [quickstart example](quickstart.md) with a working edge-cloud architecture and an in-depth [tutorial](tutorial.md) with real-world patterns.
 
 ### Key Features
 
