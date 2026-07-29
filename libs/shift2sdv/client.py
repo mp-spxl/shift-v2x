@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
 import requests
+import yaml
 import zenoh
 
 from ._session import build_config, open_session_with_retry
@@ -31,12 +33,27 @@ class V2XClient:
             with client.publisher("demo/edge/telemetry") as pub:
                 pub.put({"temperature_c": 21.5})
 
+        # With YAML config for auto-initialized topics
+        def on_message(topic: str, data: Any) -> None:
+            print(f"Received on {topic}: {data}")
+        
+        with V2XClient(config_path="config.yaml", subscription_callback=on_message) as client:
+            # Subscribers are auto-initialized from config
+            pass
+
     Parameters
     ----------
     locator:
         Zenoh router endpoint, e.g. ``"tcp/edge-router:7447"``.
         Defaults to the ``ZENOH_CONNECT`` environment variable, or
         ``"tcp/localhost:7447"`` if unset.
+    config_path:
+        Path to YAML configuration file with subscriptions and publications lists.
+        If provided, subscribers and publishers are auto-initialized on open().
+    subscription_callback:
+        Callback function for all auto-initialized subscribers (callback mode only).
+        Called with (topic: str, data: Any) arguments for each message.
+        Required when using config_path; ignored otherwise.
     connect_retries:
         Number of connection attempts before raising.  Defaults to
         ``ZENOH_CONNECT_RETRIES`` env var or ``30``.
@@ -50,6 +67,8 @@ class V2XClient:
     def __init__(
         self,
         locator: Optional[str] = None,
+        config_path: Optional[str] = None,
+        subscription_callback: Optional[Callable[[str, Any], None]] = None,
         connect_retries: Optional[int] = None,
         connect_retry_delay: Optional[float] = None,
         log_level: str = "info",
@@ -61,8 +80,13 @@ class V2XClient:
         self._delay = connect_retry_delay if connect_retry_delay is not None else float(
             os.environ.get("ZENOH_CONNECT_RETRY_DELAY_SEC", "1.0")
         )
+        self._config_path = config_path or os.environ.get("V2X_CONFIG", "config.yaml")
         self._log_level = log_level
+        self._subscription_callback = subscription_callback
+        self._config: dict[str, Any] = {}
         self._session: Optional[zenoh.Session] = None
+        self._subscribers: dict[str, Subscriber] = {}
+        self._publishers: dict[str, Publisher] = {}
 
     # ------------------------------------------------------------------
     # Connection lifecycle
@@ -79,10 +103,31 @@ class V2XClient:
         logger.info("connecting to %s", self._locator)
         self._session = open_session_with_retry(config, self._retries, self._delay)
         logger.info("session open")
+        
+        # Load and initialize from config if provided
+        if self._config_path:
+            self._load_config(self._config_path)
+            self._initialize_from_config()
+        
         return self
 
     def close(self) -> None:
-        """Close the zenoh session."""
+        """Close the zenoh session and all auto-initialized subscribers/publishers."""
+        # Close all subscribers and publishers
+        for topic, subscriber in self._subscribers.items():
+            try:
+                subscriber.close()
+            except Exception as e:
+                logger.warning("error closing subscriber for '%s': %s", topic, e)
+        self._subscribers.clear()
+        
+        for topic, publisher in self._publishers.items():
+            try:
+                publisher.close()
+            except Exception as e:
+                logger.warning("error closing publisher for '%s': %s", topic, e)
+        self._publishers.clear()
+        
         if self._session is not None:
             self._session.close()
             self._session = None
@@ -190,6 +235,114 @@ class V2XClient:
         raise RuntimeError(
             f"No responses received for query '{key_expr}' within {timeout_sec}s"
         )
+
+    # ------------------------------------------------------------------
+    # Config loading and auto-initialization
+    # ------------------------------------------------------------------
+
+    def _load_config(self, config_path: str) -> None:
+        """Load YAML configuration from file.
+        
+        Expected YAML structure::
+        
+            subscriptions:
+              - demo/edge/telemetry
+              - demo/edge/status
+            
+            publications:
+              - demo/cloud/commands
+              - demo/cloud/logs
+        """
+        path = Path(config_path)
+        if not path.exists():
+            raise FileNotFoundError(f"Config file not found: {config_path}")
+        
+        try:
+            with open(path, "r") as f:
+                self._config = yaml.safe_load(f) or {}
+            logger.info("loaded config from %s", config_path)
+        except Exception as e:
+            raise ValueError(f"Failed to load YAML config: {e}") from e
+
+    def _initialize_from_config(self) -> None:
+        """Auto-initialize subscribers and publishers from loaded config.
+        
+        All auto-initialized subscribers operate in callback mode only.
+        Iterator mode is not supported for config-based subscribers.
+        """
+        subscriptions = self._config.get("subscriptions", [])
+        publications = self._config.get("publications", [])
+        
+        # Initialize subscribers in callback mode
+        for topic in subscriptions:
+            try:
+                callback = self._make_subscriber_callback(topic)
+                # Subscribers are always callback-driven when auto-initialized
+                subscriber = self.subscriber(topic, on_sample=callback)
+                self._subscribers[topic] = subscriber
+                logger.info("auto-initialized subscriber for '%s'", topic)
+            except Exception as e:
+                logger.error("failed to initialize subscriber for '%s': %s", topic, e)
+        
+        # Initialize publishers
+        for topic in publications:
+            try:
+                publisher = self.publisher(topic)
+                self._publishers[topic] = publisher
+                logger.info("auto-initialized publisher for '%s'", topic)
+            except Exception as e:
+                logger.error("failed to initialize publisher for '%s': %s", topic, e)
+
+    def _make_subscriber_callback(self, topic: str) -> Callable[[Sample], None]:
+        """Create a callback that wraps the subscription_callback handler with topic info."""
+        def callback(sample: Sample) -> None:
+            if self._subscription_callback is None:
+                return
+            try:
+                # Extract payload and convert to string
+                payload = sample.payload
+                if isinstance(payload, dict):
+                    # Payload is already a dict (some Zenoh versions)
+                    data = payload
+                elif isinstance(payload, str):
+                    # Payload is already a string
+                    try:
+                        data = json.loads(payload)
+                    except json.JSONDecodeError:
+                        data = payload
+                elif hasattr(payload, 'to_string'):
+                    # Payload has to_string() method
+                    payload_str = payload.to_string()
+                    try:
+                        data = json.loads(payload_str)
+                    except json.JSONDecodeError:
+                        data = payload_str
+                else:
+                    # Fallback: convert to string
+                    payload_str = str(payload)
+                    try:
+                        data = json.loads(payload_str)
+                    except json.JSONDecodeError:
+                        data = payload_str
+                
+                self._subscription_callback(topic, data)
+            except Exception as e:
+                logger.error("error in subscription_callback for '%s': %s", topic, e)
+        return callback
+
+    def get_subscriber(self, topic: str) -> Optional[Subscriber]:
+        """Get an auto-initialized subscriber by topic.
+        
+        Returns None if not initialized or not found in config.
+        """
+        return self._subscribers.get(topic)
+
+    def get_publisher(self, topic: str) -> Optional[Publisher]:
+        """Get an auto-initialized publisher by topic.
+        
+        Returns None if not initialized or not found in config.
+        """
+        return self._publishers.get(topic)
 
     # ------------------------------------------------------------------
     # Context-manager support

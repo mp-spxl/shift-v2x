@@ -13,12 +13,14 @@ services:
     command: ["python", "-u", "/app/edge-service/main.py"]
     environment:
       ZENOH_CONNECT: tcp/edge-router:7447
-      ZENOH_KEYEXPR: demo/edge/telemetry
+      V2X_CONFIG: /app/edge-service/config.yaml
       PUBLISH_INTERVAL_SEC: "1.0"
       EDGE_SERVICE_NAME: edge-sim-01
+      TELEMETRY_TOPIC: demo/edge/telemetry
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
-    # network_mode: "host"
+    volumes:
+      - ./edge-service/config.yaml:/app/edge-service/config.yaml:ro
     networks:
       - backbone
 
@@ -34,10 +36,11 @@ services:
     environment:
       ZENOH_CONNECT: tcp/cloud-router:7448
       # ZENOH_CONNECT: tcp/zenoh.shift.spindoxlabs.it:443
-      ZENOH_KEYEXPR: demo/edge/**
+      V2X_CONFIG: /app/cloud-service/config.yaml
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
-    # network_mode: "host"
+    volumes:
+      - ./cloud-service/config.yaml:/app/cloud-service/config.yaml:ro
     networks:
       - backbone
 

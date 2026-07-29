@@ -1,0 +1,10 @@
+# Edge service configuration
+# Edge service publishes telemetry and status, subscribes to cloud commands
+
+subscriptions:
+  - demo/cloud/commands
+
+publications:
+  - demo/edge/telemetry
+  - demo/edge/status
+  - demo/edge/events

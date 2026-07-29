@@ -1,7 +1,8 @@
 # SDK Reference — `shift2sdv`
 
-The `shift2sdv` package (`libs/shift2sdv/`) is a thin Python SDK that wraps the
+The `shift2sdv` package (`libs/shift2sdv/`) is a thin SDK that wraps the
 [Eclipse Zenoh](https://zenoh.io) client library behind a clean, high-level interface.
+Currently, the SDK is developed in Python.
 
 ## Installation
 
@@ -29,6 +30,8 @@ with V2XClient(locator="tcp/edge-router:7447") as client:
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `locator` | `str \| None` | `$ZENOH_CONNECT` or `tcp/localhost:7447` | Router endpoint |
+| `config_path` | `str \| None` | `None` | Path to YAML config file with subscriptions/publications lists |
+| `subscription_callback` | `Callable[[str, Any], None] \| None` | `None` | Unified callback for auto-initialized subscribers; called with `(topic, data)` |
 | `connect_retries` | `int \| None` | `$ZENOH_CONNECT_RETRIES` or `30` | Max connection attempts |
 | `connect_retry_delay` | `float \| None` | `$ZENOH_CONNECT_RETRY_DELAY_SEC` or `1.0` | Seconds between attempts |
 | `log_level` | `str` | `"info"` | Zenoh internal log level |
@@ -37,19 +40,60 @@ with V2XClient(locator="tcp/edge-router:7447") as client:
 
 | Method | Returns | Description |
 |---|---|---|
-| `open()` | `V2XClient` | Open the Zenoh session (called automatically by `__enter__`) |
-| `close()` | `None` | Close the session |
+| `open()` | `V2XClient` | Open the Zenoh session (called automatically by `__enter__`); loads and initializes config if `config_path` provided |
+| `close()` | `None` | Close the session and all auto-initialized subscribers/publishers |
+| `is_connected()` | `bool` | Check if session is currently open |
 | `publisher(key_expr)` | `Publisher` | Declare a publisher for the given key expression |
 | `subscriber(key_expr, on_sample=None)` | `Subscriber` | Declare a subscriber (iterator or callback mode) |
-| `info()` | `dict` | Fetch router info via HTTP API |
-| `http_get(key_expr)` | `Any` | Query data via HTTP GET |
-| `http_put(key_expr, payload)` | `None` | Publish data via HTTP PUT |
+| `queryable(key_expr, handler)` | `Queryable` | Declare a queryable for request-reply patterns |
+| `query_data(key_expr, timeout_sec=5.0)` | `Any` | Query data and collect first response |
+| `get_subscriber(topic)` | `Subscriber \| None` | Get auto-initialized subscriber by topic (callback mode only) |
+| `get_publisher(topic)` | `Publisher \| None` | Get auto-initialized publisher by topic |
 
-### HTTP API Methods
+**Note:** Auto-initialized subscribers (from YAML config) operate in callback mode only. They deliver messages to the unified `subscription_callback`. For iterator-mode subscribers, use manual `client.subscriber(topic)` without `subscription_callback`.
 
-The client can interact with Zenoh routers via HTTP when the HTTP plugin is enabled. These methods are available but will fail if the router doesn't have HTTP support:
+---
 
-```python
+## YAML Configuration
+
+For centralized topic management and auto-initialization, use a YAML config file:
+
+```yaml
+subscriptions:
+  - demo/edge/telemetry
+  - demo/edge/status
+
+publications:
+  - demo/cloud/commands
+  - demo/cloud/logs
+```
+
+
+### Environment Variables
+
+The `V2XClient` respects the following environment variables for configuration:
+
+| Variable | Type | Default | Description |
+|---|---|---|---|
+| `ZENOH_CONNECT` | `str` | `tcp/localhost:7447` | Zenoh router endpoint (used as `locator` if not explicitly provided) |
+| `ZENOH_CONNECT_RETRIES` | `int` | `30` | Number of connection retry attempts |
+| `ZENOH_CONNECT_RETRY_DELAY_SEC` | `float` | `1.0` | Delay in seconds between connection retry attempts |
+| `V2X_CONFIG` | `str` | (none) | Path to YAML configuration file |
+
+Example usage:
+
+```bash
+export ZENOH_CONNECT="tcp/cloud-router:7448"
+export ZENOH_CONNECT_RETRIES="50"
+export ZENOH_CONNECT_RETRY_DELAY_SEC="2.0"
+export V2X_CONFIG="config.yaml"
+
+python app.py
+```
+
+---
+
+### HTTP Methods
 # Get router info
 info = client.info()
 print(info)  # {'version': '...', 'mode': 'router', ...}
@@ -92,14 +136,6 @@ Publish a message. `payload` may be:
 
 Wraps a declared Zenoh subscriber. Use as a context manager.
 
-### Iterator mode
-
-```python
-with client.subscriber("demo/edge/**") as sub:
-    for sample in sub:
-        print(sample.key_expr, sample.payload)
-```
-
 ### Callback mode
 
 ```python
@@ -109,6 +145,16 @@ def handle(sample: Sample) -> None:
 with client.subscriber("demo/edge/**", on_sample=handle) as sub:
     stop_event.wait()
 ```
+
+### Iterator mode
+
+```python
+with client.subscriber("demo/edge/**") as sub:
+    for sample in sub:
+        print(sample.payload)
+```
+
+Iterator mode blocks and iterates through received samples. This mode is useful for synchronous processing. Note that auto-initialized subscribers from YAML config use callback mode exclusively.
 
 ---
 

@@ -1,83 +1,131 @@
-# Tutorial: Setup A Zenoh Edge Client And Receive On Cloud
+# Tutorial: Implementing a V2X Client
 
-This tutorial walks through creating a Zenoh publisher client in edge and observing the payload at cloud.
-
-```mermaid
-flowchart LR
-    A["edge service"] --> B["edge router"] --> C["cloud router"] --> D["cloud service"]
-```
+This tutorial walks through creating V2X clients using YAML configuration for declarative topic management.
 
 ## Prerequisites
 
-- Docker and Docker Compose
-- Python 3.10+ with the `shift2sdv` SDK installed (`pip install -e libs/`)
-
-
-## 1. Bring Up The Routers
-
-```bash
-docker compose up -d
-```
-
-This starts `edge-router` on port `17447` and `cloud-router` on port `17448`.
-
-Verify both are running:
-
-```bash
-docker compose logs edge-router --tail=20
-docker compose logs cloud-router --tail=20
-```
-
-Leave the routers running for the rest of the tutorial.
-
-## 2. Build A Minimal Edge Client
-
-Install the `shift2sdv` SDK from the `libs/` directory:
+Install the `shift2sdv` SDK:
 
 ```bash
 python -m pip install -e libs/
 ```
 
-Initialize the client in your code, for example:
+## Create a Configuration File
+
+Create a file named `config.yaml`:
+
+```yaml
+subscriptions:
+  - demo/edge/telemetry
+  - demo/edge/status
+
+publications:
+  - demo/cloud/commands
+  - demo/cloud/logs
+```
+
+## Edge Service
+
+Create `edge-service.py`:
 
 ```python
 import time
 from shift2sdv import V2XClient
 
-keyexpr = "demo/edge/telemetry"
+def on_command(topic: str, data):
+    """Unified callback for all subscribed topics."""
+    print(f"[edge] received from {topic}: {data}")
 
-with V2XClient(locator="tcp/localhost:17447") as client:
-    with client.publisher(keyexpr) as pub:
-        for i in range(10):
-            payload = {"source": "edge-client", "counter": i}
-            pub.put(payload)
-            print(f"sent: {payload}")
-            time.sleep(1)
+def main():
+    with V2XClient(
+        locator="tcp/localhost:7447",
+        config_path="config.yaml",
+        subscription_callback=on_command
+    ) as client:
+        # Publishers are auto-initialized from config
+        pub = client.get_publisher("demo/edge/telemetry")
+        
+        if pub:
+            for i in range(10):
+                payload = {"source": "edge-service", "counter": i}
+                pub.put(payload)
+                print(f"[edge] published: {payload}")
+                time.sleep(1)
+        else:
+            print("Publisher not available")
+
+if __name__ == "__main__":
+    main()
 ```
 
-## 3. Confirm Delivery In Cloud
+## Cloud Service
 
-In a second terminal, start a local subscriber connected to the cloud router:
+Create `cloud-service.py`:
 
 ```python
+import time
 from shift2sdv import V2XClient
 
-with V2XClient(locator="tcp/localhost:17448") as client:
-    with client.subscriber("demo/edge/**") as sub:
-        for sample in sub:
-            print(f"[cloud] key={sample.key_expr} payload={sample.payload}")
+def on_telemetry(topic: str, data):
+    """Handle all telemetry subscriptions with unified callback."""
+    print(f"[cloud] received from {topic}: {data}")
+
+def main():
+    with V2XClient(
+        locator="tcp/localhost:7448",
+        config_path="config.yaml",
+        subscription_callback=on_telemetry
+    ) as client:
+        print("[cloud] listening for telemetry...")
+        try:
+            # Keep listening until interrupted
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+
+if __name__ == "__main__":
+    main()
 ```
 
-You should see entries similar to:
+## Run the Example
 
-```text
-[cloud] key=demo/edge/telemetry payload={'source': 'edge-client', 'counter': 0}
-```
-
-This verifies the full edge client -> edge-router -> cloud-router -> cloud client path.
-
-## 4. Cleanup
+In one terminal, start the edge service:
 
 ```bash
-docker compose down
+export ZENOH_CONNECT=tcp/localhost:7447
+python edge-service.py
 ```
+
+In another terminal, start the cloud service:
+
+```bash
+export ZENOH_CONNECT=tcp/localhost:7448
+python cloud-service.py
+```
+
+You should see:
+
+**Edge service output:**
+```
+[edge] published: {'source': 'edge-service', 'counter': 0}
+[edge] published: {'source': 'edge-service', 'counter': 1}
+...
+```
+
+**Cloud service output:**
+```
+[cloud] listening for telemetry...
+[cloud] received from demo/edge/telemetry: {'source': 'edge-service', 'counter': 0}
+[cloud] received from demo/edge/telemetry: {'source': 'edge-service', 'counter': 1}
+...
+```
+
+## Key Concepts
+
+- **YAML Configuration** — Topics are defined in `config.yaml`, not hardcoded
+- **Auto-initialization** — Subscribers and publishers are created automatically on client startup
+- **Unified Callback** — All subscriptions route through `on_sample(topic, data)`
+- **Publisher Access** — Use `client.get_publisher(topic)` to access auto-initialized publishers
+
+See [YAML Configuration Guide](yaml-config.md) for more advanced patterns and examples.

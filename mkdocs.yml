@@ -9,16 +9,18 @@ theme:
     - content.code.copy
 nav:
   - Home: index.md
-  - Architecture: architecture.md
+  # - Architecture: architecture.md
   - Usage:
     - Quickstart: quickstart.md
   - Development:
     - Tutorial: tutorial.md
     - SDK Reference: sdk-reference.md
-    - TODOs: todo.md
   - Deployment:
+    - Docker Compose: docker-compose.md
+    - Kubernetes: kubernetes.md
     - TLS authentication: tls.md
   - Troubleshooting: troubleshooting.md
+  - TODOs: todo.md
 markdown_extensions:
   - admonition
   - tables

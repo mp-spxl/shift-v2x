@@ -14,10 +14,11 @@ def main() -> None:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    keyexpr = os.environ.get("ZENOH_KEYEXPR", "demo/edge/telemetry")
+    config_path = os.environ.get("V2X_CONFIG", "config.yaml")
     interval = float(os.environ.get("PUBLISH_INTERVAL_SEC", "1.0"))
     service_name = os.environ.get("EDGE_SERVICE_NAME", "edge-service")
     firmware_keyexpr = os.environ.get("ZENOH_FIRMWARE_KEYEXPR", "demo/cloud/firmware")
+    telemetry_topic = os.environ.get("TELEMETRY_TOPIC", "demo/edge/telemetry")
 
     stop = False
 
@@ -28,7 +29,8 @@ def main() -> None:
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
 
-    with V2XClient() as client:
+    # Initialize client with YAML config for auto-initialized publishers
+    with V2XClient(config_path=config_path) as client:
 
         while not client.is_connected():
             print("[edge-service] Waiting for Zenoh session to be established...")
@@ -42,10 +44,19 @@ def main() -> None:
         except Exception as e:
             print(f"[edge-service] Firmware query failed (expected if cloud-service not running): {e}")
 
-        with client.publisher(keyexpr) as pub:
-            counter = 0
-            print(f"[edge-service] Publishing on '{keyexpr}' every {interval}s")
+        # Get auto-initialized publisher for telemetry
+        pub = client.get_publisher(telemetry_topic)
+        if not pub:
+            # Fallback: create publisher if not in config
+            pub = client.publisher(telemetry_topic)
+            print(f"[edge-service] Created fallback publisher on '{telemetry_topic}'")
+        else:
+            print(f"[edge-service] Using auto-initialized publisher on '{telemetry_topic}'")
 
+        counter = 0
+        print(f"[edge-service] Publishing on '{telemetry_topic}' every {interval}s")
+
+        try:
             while not stop:
                 payload = {
                     "service": service_name,
@@ -54,12 +65,13 @@ def main() -> None:
                     "temperature_c": round(20.0 + (counter % 10) * 0.35, 2),
                 }
                 
-                # Publish via Zenoh
                 pub.put(payload)
-                print(f"[edge-service] put (zenoh) {payload}")
+                print(f"[edge-service] published: {payload}")
                 
                 counter += 1
                 time.sleep(interval)
+        except KeyboardInterrupt:
+            pass
 
     print("[edge-service] Stopped")
 

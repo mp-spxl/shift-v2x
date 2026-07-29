@@ -1,0 +1,9 @@
+# Cloud service configuration
+# Cloud service subscribes to edge telemetry and publishes commands/logs
+
+subscriptions:
+  - demo/edge/**
+
+publications:
+  - demo/cloud/commands
+
