@@ -11,7 +11,7 @@ theme:
     - content.code.copy
 nav:
   - Home: index.md
-  # - Architecture: architecture.md
+  - Architecture: architecture.md
   - Usage:
     - Quickstart: quickstart.md
   - Development:

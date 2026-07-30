@@ -16,7 +16,7 @@ This repository provides an SDK for edge-to-cloud V2X (vehicle-to-everything) co
 
 ## Quick Links
 
-<!-- - [Architecture](getting-started/architecture.md) -->
+- [Architecture](architecture.md)
 - [Quickstart](quickstart.md)
 - [Tutorial](tutorial.md)
 - [Troubleshooting](troubleshooting.md)
