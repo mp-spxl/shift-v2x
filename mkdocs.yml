@@ -3,6 +3,8 @@ site_description: Edge-to-cloud data flow with Eclipse Zenoh
 repo_name: shift-zenoh
 theme:
   name: material
+  palette:
+    primary: blue
   features:
     - navigation.sections
     - navigation.expand
@@ -20,7 +22,6 @@ nav:
     - Kubernetes: kubernetes.md
     - TLS authentication: tls.md
   - Troubleshooting: troubleshooting.md
-  - TODOs: todo.md
 markdown_extensions:
   - admonition
   - tables

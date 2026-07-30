@@ -1,7 +1,7 @@
 # Kubernetes Deployment
 
 This guide explains how to deploy SHIFT2SDV services to Kubernetes using Helm.
-This involves the cloud environment, but it can be also applied to edge services.
+This guide shows how to deploy the cloud environment, in particular the cloud router and cloud service, but the concept can also be applied to the edge stack.
 
 ## Prerequisites
 
@@ -63,120 +63,15 @@ helm install cloud-router k8s/cloud-router/ \
   --values k8s/cloud-router/values.yaml
 ```
 
-### 4. Deploy Services (kubectl)
+### 4. Deploy cloud services (kubectl)
 
+Make sure to edit the `deployment.yml` file and set the correct docker image url.
 Deploy services using kubectl:
 
 ```bash
 # Cloud service
-kubectl apply -f k8s/cloud-service/ -n shift-v2x
+kubectl apply -k k8s/cloud-service/ -n shift-v2x
 
-# Edge service (adjust as needed for your environment)
-kubectl apply -f k8s/edge-service/ -n shift-v2x
-```
-
-## Configuration Management
-
-### ConfigMap for YAML Config
-
-Create ConfigMaps from YAML configuration files:
-
-```bash
-kubectl create configmap edge-service-config \
-  --from-file=example/edge-service/config.yaml \
-  -n shift-v2x
-```
-
-### Update ConfigMap
-
-```bash
-kubectl create configmap edge-service-config \
-  --from-file=example/edge-service/config.yaml \
-  -n shift-v2x \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-### Mount ConfigMap in Deployment
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: edge-service
-spec:
-  template:
-    spec:
-      containers:
-      - name: edge-service
-        image: <service image url>
-        volumeMounts:
-        - name: config
-          mountPath: /app/config.yaml
-          subPath: config.yaml
-      volumes:
-      - name: config
-        configMap:
-          name: edge-service-config
-```
-
-## Environment Variables
-
-Set Zenoh connection parameters via environment variables:
-
-```yaml
-apiVersion: v1
-kind: Deployment
-metadata:
-  name: edge-service
-spec:
-  template:
-    spec:
-      containers:
-      - name: edge-service
-        env:
-        - name: ZENOH_CONNECT
-          value: "tcp/cloud-router-service:7448"
-        - name: V2X_CONFIG
-          value: "/app/config.yaml"
-        - name: ZENOH_CONNECT_RETRIES
-          value: "100"
-        - name: ZENOH_CONNECT_RETRY_DELAY_SEC
-          value: "2.0"
-```
-
-## Service Discovery
-
-### Create Kubernetes Service
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: cloud-router-service
-  namespace: shift-v2x
-spec:
-  type: ClusterIP
-  selector:
-    app: cloud-router
-  ports:
-  - name: zenoh
-    port: 7448
-    targetPort: 7448
-```
-
-### DNS Resolution
-
-Services can connect using Kubernetes DNS:
-
-```bash
-tcp/cloud-router-service.shift-v2x.svc.cluster.local:7448
-```
-
-Or within the same namespace:
-
-```bash
-tcp/cloud-router-service:7448
-```
 
 ## Monitoring and Logs
 
@@ -209,154 +104,117 @@ kubectl describe svc cloud-router-service -n shift-v2x
 Customize deployment with Helm values:
 
 ```yaml
-# custom-values.yaml
+# values.yaml
+# Number of cloud-router pod replicas.
+# The Zenoh router is stateful; use 1 unless you have a specific HA setup.
+replicaCount: 1
+
+# Container image for the Zenoh router.
 image:
-  repository: eclipse/zenoh:latest
-  tag: 1.0
+  repository: eclipse/zenoh
+  tag: latest
   pullPolicy: IfNotPresent
 
-replicaCount: 2
+# Override the chart name used in resource names.
+# Leave empty to use the chart name.
+nameOverride: ""
+fullnameOverride: ""
 
-resources:
-  limits:
-    cpu: 500m
-    memory: 512Mi
-  requests:
-    cpu: 250m
-    memory: 256Mi
+# ServiceAccount settings.
+serviceAccount:
+  # Create a dedicated ServiceAccount for the router pod.
+  create: true
+  automount: true
+  # Annotations to add to the ServiceAccount (e.g. for IRSA, Workload Identity).
+  annotations: {}
+  # Use an existing ServiceAccount name instead of the auto-generated one.
+  name: ""
 
-affinity:
-  podAntiAffinity:
-    preferredDuringSchedulingIgnoredDuringExecution:
-    - weight: 100
-      podAffinityTerm:
-        labelSelector:
-          matchExpressions:
-          - key: app
-            operator: In
-            values:
-            - cloud-router
-        topologyKey: kubernetes.io/hostname
+# Additional annotations and labels added to the router pod.
+podAnnotations: {}
+podLabels: {}
+
+# Pod-level security context (e.g. runAsUser, fsGroup).
+podSecurityContext: {}
+
+# Container-level security context (e.g. readOnlyRootFilesystem, capabilities).
+securityContext: {}
+
+# Kubernetes Service configuration for the router.
+service:
+  # NodePort exposes the router outside the cluster; use ClusterIP for internal-only access.
+  type: NodePort
+  # Service port exposed on the ClusterIP (Zenoh TLS port).
+  port: 7448
+  # Container port the Zenoh router listens on.
+  targetPort: 7448
+  # Static NodePort number (only used when type is NodePort).
+  # Must be in the range 30000–32767.
+  nodePort: 31699
+  protocol: TCP
+
+# TLS configuration for the Zenoh router.
+tls:
+  # Enable mTLS between edge and cloud routers.
+  # When enabled, the router mounts the secret at /etc/zenoh/tls.
+  enabled: true
+  # Name of the Kubernetes Secret containing tls.crt, tls.key, and ca.crt.
+  # Generate the secret with: kubectl apply -f config/tls/k8s-tls-secret.yaml
+  secretName: "cloud-router-tls-secret"
+
+# Ingress configuration for exposing the router via an Ingress controller.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls:
+    enabled: false
+    secretName: ""
+
+# Zenoh router configuration passed to the config.json5 ConfigMap.
+router:
+  # Zenoh operating mode. Must be "router" for a routing node.
+  mode: router
+  # Endpoints the router listens on.
+  # Use tls/... for encrypted connections, tcp/... for unencrypted.
+  listenEndpoints:
+    - tls/0.0.0.0:7448  # mTLS endpoint (used by edge routers)
+    - tcp/0.0.0.0:7449  # Plain TCP endpoint (used for internal cluster traffic)
+  # Remote router endpoints to connect to (leave empty for a standalone cloud router).
+  connectEndpoints: []
+
+# CPU and memory resource requests and limits for the router container.
+# Example:
+#   limits:
+#     cpu: 500m
+#     memory: 256Mi
+#   requests:
+#     cpu: 100m
+#     memory: 128Mi
+resources: {}
+
+# Extra environment variables injected into the router container.
+env:
+ - name: RUST_LOG
+   value: "debug"  # Set to "info" or "warn" in production
+
+# Extra envFrom sources (ConfigMaps, Secrets) injected into the router container.
+envFrom: []
+
+# Node selector to constrain which nodes the router pod can be scheduled on.
+nodeSelector: {}
+
+# Tolerations allow the pod to be scheduled on tainted nodes.
+tolerations: []
+
+# Affinity rules for advanced pod scheduling (e.g. anti-affinity for HA).
+affinity: {}
+
 ```
 
-Install with custom values:
+## Exposing the Zenoh Router
 
-```bash
-helm install cloud-router k8s/cloud-router/ \
-  --namespace shift-v2x \
-  --values custom-values.yaml
-```
+Zenoh communication over TCP/UDP requires Layer 4 (transport-layer) routing to the Zenoh Router service.
 
-## Ingress and Load Balancing
-
-### Expose Zenoh Router
-
-For edge-to-cloud communication across clusters, use a LoadBalancer service:
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: cloud-router-lb
-  namespace: shift-v2x
-spec:
-  type: LoadBalancer
-  selector:
-    app: cloud-router
-  ports:
-  - name: zenoh
-    port: 7448
-    targetPort: 7448
-```
-
-Get external IP:
-
-```bash
-kubectl get svc cloud-router-lb -n shift-v2x
-```
-
-## Scaling and High Availability
-
-### Scale Replicas
-
-```bash
-kubectl scale deployment edge-service --replicas=3 -n shift-v2x
-```
-
-### Pod Disruption Budgets
-
-Ensure minimum availability during maintenance:
-
-```yaml
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: edge-service-pdb
-  namespace: shift-v2x
-spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app: edge-service
-```
-
-## Troubleshooting
-
-### Pods Not Starting
-
-```bash
-# Check pod status
-kubectl describe pod <pod-name> -n shift-v2x
-
-# View logs
-kubectl logs <pod-name> -n shift-v2x
-```
-
-### Services Can't Connect
-
-1. Verify service DNS: `kubectl exec <pod> -- nslookup cloud-router-service`
-2. Check network policies: `kubectl get networkpolicies -n shift-v2x`
-3. Verify port accessibility: `kubectl port-forward svc/cloud-router-service 7448:7448`
-
-### ConfigMap Not Loaded
-
-```bash
-# Verify ConfigMap exists
-kubectl get configmap -n shift-v2x
-
-# Check ConfigMap content
-kubectl get configmap edge-service-config -o yaml -n shift-v2x
-```
-
-## Cleanup
-
-Remove all resources:
-
-```bash
-# Delete namespace (removes all resources)
-kubectl delete namespace shift-v2x
-
-# Or selectively delete
-helm uninstall cloud-router -n shift-v2x
-kubectl delete -f k8s/cloud-service/ -n shift-v2x
-```
-
-## Production Checklist
-
-- [ ] Images pushed to private registry
-- [ ] ConfigMaps created for all services
-- [ ] Resource limits configured
-- [ ] Health checks configured
-- [ ] Logging aggregation set up
-- [ ] Monitoring and alerting configured
-- [ ] Network policies defined
-- [ ] Pod disruption budgets created
-- [ ] Backup strategy defined
-- [ ] Disaster recovery plan documented
-
-## See Also
-
-- [Docker Compose](docker-compose.md) — Local development
-- [Local Environment](local-environment.md) — Quick start
-- [YAML Configuration](yaml-config.md) — Service configuration
-- [Helm Documentation](https://helm.sh/docs/) — Helm reference
+By default, the Helm chart exposes the router endpoint by creating a Kubernetes NodePort Service, which binds a port on each cluster node and forwards incoming TCP/UDP traffic to the corresponding port of the Zenoh Router Service within the cluster.

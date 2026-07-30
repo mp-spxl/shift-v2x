@@ -18,7 +18,7 @@ spec:
         - name: registry
       containers:
         - name: cloud-service
-          image: registry.spindoxlabs.it/shift/cloud-service:latest
+          image: <cloud service image url>
           imagePullPolicy: IfNotPresent
           command: ["python", "-u", "/app/cloud-service/main.py"]
           envFrom:

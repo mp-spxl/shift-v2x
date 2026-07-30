@@ -108,14 +108,3 @@ kubectl apply -f config/tls/k8s-tls-secret.yaml -n shift-v2x
 
 The secret (`cloud-router-tls-secret`) contains `tls.crt`, `tls.key`, and `ca.crt` fields ready for use in the cloud router Helm chart.
 
-## Certificate Renewal
-
-When certificates expire, regenerate them by running the script again:
-
-```bash
-# Remove existing certificates first (minica will not overwrite)
-rm -rf config/tls/
-./scripts/gen-tls.sh cloud-router.domain.test edge-router
-```
-
-Then restart the routers and reapply the Kubernetes secret.

@@ -80,38 +80,6 @@ The `V2XClient` respects the following environment variables for configuration:
 | `ZENOH_CONNECT_RETRY_DELAY_SEC` | `float` | `1.0` | Delay in seconds between connection retry attempts |
 | `V2X_CONFIG` | `str` | (none) | Path to YAML configuration file |
 
-Example usage:
-
-```bash
-export ZENOH_CONNECT="tcp/cloud-router:7448"
-export ZENOH_CONNECT_RETRIES="50"
-export ZENOH_CONNECT_RETRY_DELAY_SEC="2.0"
-export V2X_CONFIG="config.yaml"
-
-python app.py
-```
-
----
-
-### HTTP Methods
-# Get router info
-info = client.info()
-print(info)  # {'version': '...', 'mode': 'router', ...}
-
-# Query data (HTTP GET)
-data = client.http_get("demo/edge/telemetry")
-
-# Publish data (HTTP PUT)
-client.http_put("demo/edge/telemetry", {"temperature_c": 21.5})
-```
-
-HTTP ports are automatically derived from the Zenoh locator: TCP port `P` maps to HTTP port `P + 553`.
-For example, `tcp/localhost:7447` → `http://localhost:8000`.
-
-!!! note
-    HTTP support requires building a custom Zenoh image with the [HTTP plugin](https://github.com/eclipse-zenoh/zenoh/tree/main/plugins/zenoh-plugin-http) enabled. The default docker-compose setup uses the standard `eclipse/zenoh:latest` image without HTTP support.
-
----
 
 ## `Publisher`
 

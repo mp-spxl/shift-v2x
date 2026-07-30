@@ -88,7 +88,7 @@ if __name__ == "__main__":
     main()
 ```
 
-## Run the Example
+## Run the code
 
 In one terminal, start the edge service:
 

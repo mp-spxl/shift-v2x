@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This repository provides a SDK for edge-to-cloud V2X (vehicle-to-everything) communication built on [Eclipse Zenoh](https://zenoh.io). It provides a high-level, declarative interface for managing distributed publish-subscribe messaging between edge services (deployed in-vehicle) and cloud services (deployed off-vehicle). This documentation includes a [quickstart example](quickstart.md) with a working edge-cloud architecture and an in-depth [tutorial](tutorial.md) with real-world patterns.
+This repository provides an SDK for edge-to-cloud V2X (vehicle-to-everything) communication built on [Eclipse Zenoh](https://zenoh.io). It provides a high-level, declarative interface for managing distributed publish-subscribe messaging between edge services (deployed in-vehicle) and cloud services (deployed off-vehicle). This documentation includes a [quickstart example](quickstart.md) with a working edge-cloud architecture and an in-depth [tutorial](tutorial.md) with real-world patterns.
 
 ### Key Features
 
@@ -13,13 +13,14 @@ This repository provides a SDK for edge-to-cloud V2X (vehicle-to-everything) com
 - **Zenoh-Based** — Leverages Eclipse Zenoh's efficient pub-sub protocol with routing capabilities
 - **Docker Ready** — Complete Docker Compose example with edge and cloud services
 
+
 ## Quick Links
 
 <!-- - [Architecture](getting-started/architecture.md) -->
-- [Quickstart](getting-started/quickstart.md)
-- [Tutorial: Edge Client to Cloud Service](tutorial/edge-to-cloud-client.md)
-- [Troubleshooting](tutorial/troubleshooting.md)
-- [TODOs](tutorial/TODOs.md)
+- [Quickstart](quickstart.md)
+- [Tutorial](tutorial.md)
+- [Troubleshooting](troubleshooting.md)
+
 
 ## How to build this documentation
 To build the documentation, clone the repository and run:
@@ -29,3 +30,12 @@ make documentation
 ```
 
 Then open the url [http://127.0.0.1:8000](http://127.0.0.1:8000) in a browser.
+
+
+## TODO
+
+- Define topic and message structure according to COVESA
+- Local cache and retransmission to handle communication interruptions
+- V2V/V2I comunication middleware integration
+- Credential wallet for storing secrets, certificates, etc.
+- ACLs management
