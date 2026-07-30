@@ -19,7 +19,7 @@
 #   ./scripts/gen-tls.sh CLOUD_HOSTNAME EDGE_HOSTNAME
 #
 # Example:
-#   ./scripts/gen-tls.sh zenoh.shift.spindoxlabs.it edge-router
+#   ./scripts/gen-tls.sh cloud.domain.test edge-router
 
 set -eu
 
@@ -34,7 +34,7 @@ fi
 if [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
   echo "Usage: $0 CLOUD_HOSTNAME EDGE_HOSTNAME" >&2
   echo "" >&2
-  echo "  CLOUD_HOSTNAME: The hostname of the cloud router (e.g., zenoh.shift.spindoxlabs.it)" >&2
+  echo "  CLOUD_HOSTNAME: The hostname of the cloud router (e.g., cloud.domain.test)" >&2
   echo "  EDGE_HOSTNAME:  The hostname of the edge router (e.g., edge-router)" >&2
   exit 1
 fi

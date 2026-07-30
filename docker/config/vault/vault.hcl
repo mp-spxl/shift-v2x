@@ -13,6 +13,6 @@ listener "tcp" {
 # In production, enable TLS:
 # listener "tcp" {
 #   address       = "0.0.0.0:8200"
-#   tls_cert_file = "/vault/tls/zenoh.shift.spindoxlabs.it/cert.pem"
-#   tls_key_file  = "/vault/tls/zenoh.shift.spindoxlabs.it/key.pem"
+#   tls_cert_file = "/vault/tls/<cloud domain>/cert.pem"
+#   tls_key_file  = "/vault/tls/<cloud domain>/key.pem"
 # }

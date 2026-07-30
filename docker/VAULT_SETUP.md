@@ -34,7 +34,7 @@ For production-like setup (generates unseal keys):
 
 ```bash
 # Make sure certificates exist
-./scripts/gen-tls.sh zenoh.shift.spindoxlabs.it edge-router
+./scripts/gen-tls.sh <cloud domain> <local domain>
 
 # Load them into Vault
 ./scripts/vault-load-certs.sh
@@ -115,7 +115,7 @@ When certificates expire or need rotation:
 
 1. Regenerate certificates:
    ```bash
-   ./scripts/gen-tls.sh zenoh.shift.spindoxlabs.it edge-router
+   ./scripts/gen-tls.sh <cloud domain> <local domain>
    ```
 
 2. Reload into Vault:

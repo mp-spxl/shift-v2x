@@ -4,6 +4,16 @@
 
 set -eu
 
+if [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
+  echo "Usage: $0 CLOUD_HOSTNAME EDGE_HOSTNAME" >&2
+  echo "" >&2
+  echo "  CLOUD_HOSTNAME: The hostname of the cloud router (e.g., cloud.domain.test)" >&2
+  echo "  EDGE_HOSTNAME:  The hostname of the edge router (e.g., edge-router)" >&2
+  exit 1
+fi
+CLOUD_HOSTNAME="$1"
+EDGE_HOSTNAME="$2"
+
 VAULT_ADDR="${VAULT_ADDR:-http://localhost:8200}"
 VAULT_TOKEN="${VAULT_TOKEN:-zenoh-dev-token}"
 TLS_DIR="$(dirname "$0")/../config/tls"
@@ -48,13 +58,13 @@ EOF
 
 # Load cloud router certificates
 load_cert "cloud-router" \
-  "$TLS_DIR/zenoh.shift.spindoxlabs.it/cert.pem" \
-  "$TLS_DIR/zenoh.shift.spindoxlabs.it/key.pem"
+  "$TLS_DIR/$CLOUD_HOSTNAME/cert.pem" \
+  "$TLS_DIR/$CLOUD_HOSTNAME/key.pem"
 
 # Load edge router certificates
 load_cert "edge-router" \
-  "$TLS_DIR/edge-router/cert.pem" \
-  "$TLS_DIR/edge-router/key.pem"
+  "$TLS_DIR/$EDGE_HOSTNAME/cert.pem" \
+  "$TLS_DIR/$EDGE_HOSTNAME/key.pem"
 
 # Load shared CA certificate
 if [ -f "$TLS_DIR/minica.pem" ]; then
