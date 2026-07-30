@@ -1,0 +1,11 @@
+// Zenoh client configuration for a local edge service (development/testing).
+// Connects to the edge router running in Docker Compose on localhost.
+{
+  mode: "client",
+  metadata: {
+    name: "edge-service",
+  },
+  connect: {
+    endpoints: ["tcp/edge-router:7447"],
+  },
+}

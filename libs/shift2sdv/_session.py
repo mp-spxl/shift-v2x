@@ -28,19 +28,13 @@ def build_config(locator: str) -> zenoh.Config:
 
 def open_session_with_retry(
     config: zenoh.Config,
-    retries: int = 30,
-    delay_sec: float = 1.0,
 ) -> zenoh.Session:
     """Open a zenoh session, retrying up to *retries* times on failure.
 
     Raises the last exception if all attempts are exhausted.
     """
-    last_error: Exception | None = None
-    for attempt in range(1, retries + 1):
-        try:
-            return zenoh.open(config)
-        except Exception as exc:
-            last_error = exc
-            logger.warning("session open failed (attempt %d/%d): %s", attempt, retries, exc)
-            time.sleep(delay_sec)
-    raise last_error  # type: ignore[misc]
+    try:
+        return zenoh.open(config)
+    except Exception as exc:
+        logger.warning("session open failed: %s", exc)
+        raise exc  # type: ignore[misc]

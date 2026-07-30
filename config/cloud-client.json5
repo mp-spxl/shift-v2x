@@ -1,0 +1,12 @@
+// Zenoh client configuration for a local cloud service (development/testing).
+// Connects to the cloud router running in Docker Compose on localhost.
+// TLS is disabled for local development — use cloud-client.json5 in production.
+{
+  mode: "client",
+  metadata: {
+    name: "cloud-service",
+  },
+  connect: {
+    endpoints: ["tcp/cloud-router:7448"],
+  },
+}

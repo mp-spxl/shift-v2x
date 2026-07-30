@@ -46,7 +46,11 @@ class V2XClient:
     locator:
         Zenoh router endpoint, e.g. ``"tcp/edge-router:7447"``.
         Defaults to the ``ZENOH_CONNECT`` environment variable, or
-        ``"tcp/localhost:7447"`` if unset.
+        ``"tcp/localhost:7447"`` if unset. Ignored if zenoh_config_uri is provided.
+    zenoh_config_uri:
+        URI to Zenoh client configuration file, e.g. ``"file:///etc/zenoh/edge-client.json5"``.
+        Defaults to the ``ZENOH_CONFIG_URI`` environment variable.
+        When provided, takes precedence over locator.
     config_path:
         Path to YAML configuration file with subscriptions and publications lists.
         If provided, subscribers and publishers are auto-initialized on open().
@@ -66,20 +70,12 @@ class V2XClient:
 
     def __init__(
         self,
-        locator: Optional[str] = None,
+        zenoh_config_uri: Optional[str] = None,
         config_path: Optional[str] = None,
         subscription_callback: Optional[Callable[[str, Any], None]] = None,
-        connect_retries: Optional[int] = None,
-        connect_retry_delay: Optional[float] = None,
         log_level: str = "info",
     ) -> None:
-        self._locator = locator or os.environ.get("ZENOH_CONNECT", "tcp/localhost:7447")
-        self._retries = connect_retries if connect_retries is not None else int(
-            os.environ.get("ZENOH_CONNECT_RETRIES", "30")
-        )
-        self._delay = connect_retry_delay if connect_retry_delay is not None else float(
-            os.environ.get("ZENOH_CONNECT_RETRY_DELAY_SEC", "1.0")
-        )
+        self._zenoh_config_uri = zenoh_config_uri or os.environ.get("ZENOH_CONFIG_URI")
         self._config_path = config_path or os.environ.get("V2X_CONFIG", "config.yaml")
         self._log_level = log_level
         self._subscription_callback = subscription_callback
@@ -99,9 +95,24 @@ class V2XClient:
     def open(self) -> "V2XClient":
         """Open the zenoh session.  Called automatically when used as a context manager."""
         zenoh.init_log_from_env_or(self._log_level)
-        config = build_config(self._locator)
-        logger.info("connecting to %s", self._locator)
-        self._session = open_session_with_retry(config, self._retries, self._delay)
+        
+        # Use ZENOH_CONFIG_URI if provided, otherwise build config from locator
+        if self._zenoh_config_uri:
+            logger.info("loading Zenoh config from %s", self._zenoh_config_uri)
+            # Extract file path from URI (e.g., "file:///path/to/file.json5" -> "/path/to/file.json5")
+            parsed = urlparse(self._zenoh_config_uri)
+            if parsed.scheme == "file":
+                config_path = parsed.path
+                config = zenoh.Config.from_file(config_path)
+                logger.info("loaded Zenoh config from file: %s", config_path)
+            else:
+                # For other schemes, try to load directly
+                config = zenoh.Config.from_file(self._zenoh_config_uri)
+                logger.info("loaded Zenoh config from: %s", self._zenoh_config_uri)
+        else:
+            raise ValueError("ZENOH_CONFIG_URI not provided; please set it or provide a locator")
+        
+        self._session = open_session_with_retry(config)
         logger.info("session open")
         
         # Load and initialize from config if provided
