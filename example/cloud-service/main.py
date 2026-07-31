@@ -2,9 +2,8 @@ import logging
 import os
 import signal
 import time
-from typing import Any
 
-from shift2sdv import V2XClient
+from shift2sdv import Sample, V2XClient
 
 
 def firmware_ota_handler(key_expr: str) -> dict:
@@ -17,11 +16,6 @@ def firmware_ota_handler(key_expr: str) -> dict:
     }
 
 
-def on_telemetry(topic: str, data: Any) -> None:
-    """Handle incoming telemetry from edge devices."""
-    print(f"[cloud-service] telemetry from {topic}: {data}")
-
-
 def main() -> None:
     # Configure logging to show shift2sdv SDK logs
     logging.basicConfig(
@@ -29,7 +23,7 @@ def main() -> None:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    config_path = os.environ.get("V2X_CONFIG", "config.yaml")
+    telemetry_keyexpr = os.environ.get("TELEMETRY_KEYEXPR", "demo/edge/**")
     firmware_keyexpr = os.environ.get("ZENOH_FIRMWARE_KEYEXPR", "demo/cloud/firmware")
 
     stop = False
@@ -41,19 +35,16 @@ def main() -> None:
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
 
-    # Initialize client with YAML config for auto-initialized subscribers
-    with V2XClient(config_path=config_path, subscription_callback=on_telemetry) as client:
+    with V2XClient() as client:
 
-        while not client.is_connected():
-            print("[cloud-service] Waiting for Zenoh session to be established...")
-            time.sleep(0.5)
+        def on_telemetry(sample: Sample) -> None:
+            print(f"[cloud-service] telemetry from {sample.key_expr}: {sample.payload}")
 
-        # Declare queryable for firmware OTA requests
-        with client.queryable(firmware_keyexpr, firmware_ota_handler) as qbl:
+        with client.subscriber(telemetry_keyexpr, on_sample=on_telemetry) as sub, \
+             client.queryable(firmware_keyexpr, firmware_ota_handler) as qbl:
+            print(f"[cloud-service] Subscribed to '{telemetry_keyexpr}'")
             print(f"[cloud-service] Queryable declared on '{firmware_keyexpr}'")
-            print("[cloud-service] Subscribed to telemetry topics from config")
 
-            # Keep queryable active until stop signal
             try:
                 while not stop:
                     time.sleep(0.1)

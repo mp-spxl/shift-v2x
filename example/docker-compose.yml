@@ -12,16 +12,18 @@ services:
     container_name: edge-service
     command: ["python", "-u", "/app/edge-service/main.py"]
     environment:
-      V2X_CONFIG: /app/edge-service/config.yaml
-      ZENOH_CONFIG_URI: /etc/zenoh/edge-client.json5
+      # SDK configuration
+      ZENOH_CONFIG_URI: /etc/zenoh/config.json5
+      V2X_TYPE: v2c
+      VEHICLE_ID: VIN123456789
+      # service specific configuration
       PUBLISH_INTERVAL_SEC: "1.0"
       EDGE_SERVICE_NAME: edge-sim-01
       TELEMETRY_TOPIC: demo/edge/telemetry
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
     volumes:
-      - ./edge-service/config.yaml:/app/edge-service/config.yaml:ro
-      - ../config/edge-client.json5:/etc/zenoh/edge-client.json5:ro
+      - ./edge-service/zenoh-config.json5:/etc/zenoh/config.json5:ro
     networks:
       - backbone
 
@@ -35,13 +37,16 @@ services:
     container_name: cloud-service
     command: ["python", "-u", "/app/cloud-service/main.py"]
     environment:
-      V2X_CONFIG: /app/cloud-service/config.yaml
-      ZENOH_CONFIG_URI: /etc/zenoh/cloud-client.json5
+      # SDK configuration
+      ZENOH_CONFIG_URI: /etc/zenoh/config.json5
+      V2X_TYPE: v2c
+      VEHICLE_ID: VIN123456789
+      # service specific configuration
       PYTHONUNBUFFERED: "1"
+      TELEMETRY_KEYEXPR: demo/edge/**
       LOG_LEVEL: "DEBUG"
     volumes:
-      - ./cloud-service/config.yaml:/app/cloud-service/config.yaml:ro
-      - ../config/cloud-client.json5:/etc/zenoh/cloud-client.json5:ro
+      - ./cloud-service/zenoh-config.json5:/etc/zenoh/config.json5:ro
     networks:
       - backbone
 
