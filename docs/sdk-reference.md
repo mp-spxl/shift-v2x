@@ -21,65 +21,51 @@ Main entry point. Manages the Zenoh session lifecycle.
 ```python
 from shift2sdv import V2XClient
 
-with V2XClient(locator="tcp/edge-router:7447") as client:
+with V2XClient() as client:
     ...
 ```
+
+All key expressions passed to `publisher()`, `subscriber()`, `queryable()`, and `query_data()` are automatically prefixed with `v2x/<v2x_type>/vehicle/<vehicle_id>/` before being registered with Zenoh.
 
 ### Constructor parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `locator` | `str \| None` | `$ZENOH_CONNECT` or `tcp/localhost:7447` | Router endpoint |
-| `config_path` | `str \| None` | `None` | Path to YAML config file with subscriptions/publications lists |
-| `subscription_callback` | `Callable[[str, Any], None] \| None` | `None` | Unified callback for auto-initialized subscribers; called with `(topic, data)` |
-| `connect_retries` | `int \| None` | `$ZENOH_CONNECT_RETRIES` or `30` | Max connection attempts |
-| `connect_retry_delay` | `float \| None` | `$ZENOH_CONNECT_RETRY_DELAY_SEC` or `1.0` | Seconds between attempts |
+| `zenoh_config_uri` | `str \| None` | `$ZENOH_CONFIG_URI` | URI to the Zenoh client config file (e.g. `file:///etc/zenoh/client.json5`) |
+| `v2x_type` | `str \| None` | `$V2X_TYPE` | V2X communication type (e.g. `v2c`, `v2i`) used in the key prefix |
+| `vehicle_id` | `str \| None` | `$VEHICLE_ID` | Vehicle identifier used in the key prefix |
 | `log_level` | `str` | `"info"` | Zenoh internal log level |
 
 ### Methods
 
 | Method | Returns | Description |
 |---|---|---|
-| `open()` | `V2XClient` | Open the Zenoh session (called automatically by `__enter__`); loads and initializes config if `config_path` provided |
-| `close()` | `None` | Close the session and all auto-initialized subscribers/publishers |
+| `open()` | `V2XClient` | Open the Zenoh session (called automatically by `__enter__`) |
+| `close()` | `None` | Close the session |
 | `is_connected()` | `bool` | Check if session is currently open |
 | `publisher(key_expr)` | `Publisher` | Declare a publisher for the given key expression |
 | `subscriber(key_expr, on_sample=None)` | `Subscriber` | Declare a subscriber (iterator or callback mode) |
 | `queryable(key_expr, handler)` | `Queryable` | Declare a queryable for request-reply patterns |
 | `query_data(key_expr, timeout_sec=5.0)` | `Any` | Query data and collect first response |
-| `get_subscriber(topic)` | `Subscriber \| None` | Get auto-initialized subscriber by topic (callback mode only) |
-| `get_publisher(topic)` | `Publisher \| None` | Get auto-initialized publisher by topic |
-
-**Note:** Auto-initialized subscribers (from YAML config) operate in callback mode only. They deliver messages to the unified `subscription_callback`. For iterator-mode subscribers, use manual `client.subscriber(topic)` without `subscription_callback`.
-
----
-
-## YAML Configuration
-
-For centralized topic management and auto-initialization, use a YAML config file:
-
-```yaml
-subscriptions:
-  - demo/edge/telemetry
-  - demo/edge/status
-
-publications:
-  - demo/cloud/commands
-  - demo/cloud/logs
-```
-
 
 ### Environment Variables
 
-The `V2XClient` respects the following environment variables for configuration:
+| Variable | Default | Description |
+|---|---|---|
+| `ZENOH_CONFIG_URI` | (required) | URI to the Zenoh client config file |
+| `V2X_TYPE` | `""` | V2X communication type used in the key prefix |
+| `VEHICLE_ID` | `""` | Vehicle identifier used in the key prefix |
 
-| Variable | Type | Default | Description |
-|---|---|---|---|
-| `ZENOH_CONNECT` | `str` | `tcp/localhost:7447` | Zenoh router endpoint (used as `locator` if not explicitly provided) |
-| `ZENOH_CONNECT_RETRIES` | `int` | `30` | Number of connection retry attempts |
-| `ZENOH_CONNECT_RETRY_DELAY_SEC` | `float` | `1.0` | Delay in seconds between connection retry attempts |
-| `V2X_CONFIG` | `str` | (none) | Path to YAML configuration file |
+### Key expression prefix
 
+Every key expression is automatically expanded before use:
+
+```
+publisher("demo/edge/telemetry")
+# resolves to: v2x/<V2X_TYPE>/vehicle/<VEHICLE_ID>/demo/edge/telemetry
+```
+
+---
 
 ## `Publisher`
 
@@ -122,8 +108,6 @@ with client.subscriber("demo/edge/**") as sub:
         print(sample.payload)
 ```
 
-Iterator mode blocks and iterates through received samples. This mode is useful for synchronous processing. Note that auto-initialized subscribers from YAML config use callback mode exclusively.
-
 ---
 
 ## `Sample`
@@ -132,7 +116,7 @@ Dataclass returned by the subscriber. JSON payloads are decoded automatically.
 
 | Field | Type | Description |
 |---|---|---|
-| `key_expr` | `str` | Key expression of the received sample |
+| `key_expr` | `str` | Full key expression of the received sample (including prefix) |
 | `payload` | `Any` | Decoded payload (`dict`/`list` for JSON, `str` otherwise) |
 | `raw` | `str` | Raw string payload before decoding |
 | `kind` | `Any` | Zenoh sample kind (e.g. `PUT`) |

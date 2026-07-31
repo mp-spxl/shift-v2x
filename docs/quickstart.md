@@ -35,7 +35,7 @@ docker compose -f example/docker-compose.yml logs edge-service -f
 You should see:
 
 - Edge service publishing telemetry every 1 second
-- Cloud service receiving telemetry via the unified `subscription_callback` (callback mode only)
+- Cloud service receiving telemetry via the subscriber callback
 - Firmware query response from cloud service
 
 
