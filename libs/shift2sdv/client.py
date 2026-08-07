@@ -221,8 +221,8 @@ class V2XClient:
     # ------------------------------------------------------------------
 
     def _full_key(self, key_expr: str) -> str:
-        """Prepend v2x/<v2x_type>/vehicle/<vehicle_id>/ to key_expr."""
-        return f"v2x/{self._v2x_type}/vehicle/{self._vehicle_id}/{key_expr}"
+        """Prepend vehicles/<vehicle_id>/<v2x_type>/ to key_expr."""
+        return f"vehicles/{self._vehicle_id}/{self._v2x_type}/{key_expr}"
 
     def _require_session(self) -> zenoh.Session:
         if self._session is None:

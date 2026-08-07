@@ -34,7 +34,7 @@ def main():
             for i in range(10):
                 payload = {"source": "edge-service", "counter": i}
                 pub.put(payload)
-                # publishes to: v2x/v2c/vehicle/VIN123456789/demo/edge/telemetry
+                # publishes to: vehicles/VIN123456789/v2c/demo/edge/telemetry
                 print(f"[edge] published: {payload}")
                 time.sleep(1)
 
@@ -57,7 +57,7 @@ def main():
             print(f"[cloud] received from {sample.key_expr}: {sample.payload}")
 
         with client.subscriber("demo/edge/**", on_sample=on_telemetry) as sub:
-            # subscribes to: v2x/v2c/vehicle/VIN123456789/demo/edge/**
+            # subscribes to: vehicles/VIN123456789/v2c/demo/edge/**
             print("[cloud] listening for telemetry...")
             try:
                 while True:
@@ -101,15 +101,15 @@ You should see:
 **Cloud service output:**
 ```
 [cloud] listening for telemetry...
-[cloud] received from v2x/v2c/vehicle/VIN123456789/demo/edge/telemetry: {'source': 'edge-service', 'counter': 0}
-[cloud] received from v2x/v2c/vehicle/VIN123456789/demo/edge/telemetry: {'source': 'edge-service', 'counter': 1}
+[cloud] received from vehicles/VIN123456789/v2c/demo/edge/telemetry: {'source': 'edge-service', 'counter': 0}
+[cloud] received from vehicles/VIN123456789/v2c/demo/edge/telemetry: {'source': 'edge-service', 'counter': 1}
 ...
 ```
 
 ## Key Concepts
 
 - **Explicit topics** — Topics are passed directly when creating publishers and subscribers
-- **Automatic prefix** — `v2x/<V2X_TYPE>/vehicle/<VEHICLE_ID>/` is prepended to every key expression
+- **Automatic prefix** — `vehicles/<VEHICLE_ID>/<V2X_TYPE>/` is prepended to every key expression
 - **Context managers** — `publisher()` and `subscriber()` should be used as context managers to ensure clean teardown
 - **Callback or iterator** — Subscribers support both callback mode (`on_sample=`) and iterator mode
 
