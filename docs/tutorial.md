@@ -1,6 +1,6 @@
-# Tutorial: Implementing a V2X Client
+# Tutorial: Using the V2X Client
 
-This tutorial walks through creating V2X clients using the `shift2sdv` SDK.
+This tutorial walks through intgrating a V2X client using the `shift2sdv` SDK.
 
 ## Prerequisites
 
