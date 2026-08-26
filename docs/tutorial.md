@@ -7,7 +7,8 @@ This tutorial walks through creating V2X clients using the `shift2sdv` SDK.
 Install the `shift2sdv` SDK:
 
 ```bash
-python -m pip install -e libs/
+export SDK_VERSION=0.1.0
+python -m pip install "https://github.com/mp-spxl/shift-v2x/releases/download/v${SDK_VERSION}/shift2sdv-${SDK_VERSION}-py3-none-any.whl"
 ```
 
 Set the required environment variables:
