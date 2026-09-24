@@ -1,4 +1,6 @@
-
+setup/venv:
+	python3 -m venv .venv
+	. .venv/bin/activate && pip install -r requirements.txt
 
 setup/network:
 	docker network create backbone || true
@@ -11,6 +13,9 @@ start/example: setup/network
 stop:
 	docker compose -f example/docker-compose.yml down
 
+test:
+	. .venv/bin/activate && python3 -m pytest libs/tests
+
 
 # K8s setup
 
@@ -21,6 +26,4 @@ start/edge-enabler:
 	docker compose -f docker/docker-compose.edge-enabler.yml up
 
 documentation:
-	python3 -m venv .venv
-	. .venv/bin/activate && pip install -r requirements-docs.txt
 	. .venv/bin/activate && mkdocs build && mkdocs serve

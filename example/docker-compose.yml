@@ -14,12 +14,12 @@ services:
     environment:
       # SDK configuration
       ZENOH_CONFIG_URI: /etc/zenoh/config.json5
-      V2X_TYPE: v2c
       VEHICLE_ID: VIN123456789
       # service specific configuration
       PUBLISH_INTERVAL_SEC: "1.0"
-      EDGE_SERVICE_NAME: edge-sim-01
-      TELEMETRY_TOPIC: demo/edge/telemetry
+      EDGE_APP_NAME: edge-sim-01
+      TELEMETRY_VSS_PATH: Vehicle/Powertrain/CombustionEngine/Speed
+      FIRMWARE_VSS_PATH: Vehicle/OTA/Firmware
       PYTHONUNBUFFERED: "1"
       LOG_LEVEL: "DEBUG"
     volumes:
@@ -39,11 +39,11 @@ services:
     environment:
       # SDK configuration
       ZENOH_CONFIG_URI: /etc/zenoh/config.json5
-      V2X_TYPE: v2c
       VEHICLE_ID: VIN123456789
       # service specific configuration
       PYTHONUNBUFFERED: "1"
-      TELEMETRY_KEYEXPR: demo/edge/**
+      TELEMETRY_VSS_PATH: Vehicle/Powertrain/CombustionEngine/Speed
+      FIRMWARE_VSS_PATH: Vehicle/OTA/Firmware
       LOG_LEVEL: "DEBUG"
     volumes:
       - ./cloud-service/zenoh-config.json5:/etc/zenoh/config.json5:ro

@@ -15,9 +15,9 @@ def main() -> None:
     )
 
     interval = float(os.environ.get("PUBLISH_INTERVAL_SEC", "1.0"))
-    service_name = os.environ.get("EDGE_SERVICE_NAME", "edge-service")
-    firmware_keyexpr = os.environ.get("ZENOH_FIRMWARE_KEYEXPR", "demo/cloud/firmware")
-    telemetry_topic = os.environ.get("TELEMETRY_TOPIC", "demo/edge/telemetry")
+    app_name = os.environ.get("EDGE_APP_NAME", "edge-app")
+    firmware_vss_path = os.environ.get("FIRMWARE_VSS_PATH", "Vehicle/OTA/Firmware")
+    telemetry_vss_path = os.environ.get("TELEMETRY_VSS_PATH", "Vehicle/Powertrain/CombustionEngine/Speed")
 
     stop = False
 
@@ -30,22 +30,22 @@ def main() -> None:
 
     with V2XClient() as client:
 
-        # Query firmware OTA info via Zenoh queryable
+        # Request firmware OTA info via the "query" service-type
         try:
-            print(f"[edge-service] Querying firmware from '{firmware_keyexpr}'...")
-            firmware = client.query_data(firmware_keyexpr)
+            print(f"[edge-service] Querying firmware from '{firmware_vss_path}'...")
+            firmware = client.query(firmware_vss_path)
             print(f"[edge-service] Firmware info received: {firmware}")
         except Exception as e:
             print(f"[edge-service] Firmware query failed (expected if cloud-service not running): {e}")
 
-        with client.publisher(telemetry_topic) as pub:
+        with client.publish_telemetry(telemetry_vss_path) as pub:
             counter = 0
-            print(f"[edge-service] Publishing on '{telemetry_topic}' every {interval}s")
+            print(f"[edge-service] Publishing telemetry on '{telemetry_vss_path}' every {interval}s")
 
             try:
                 while not stop:
                     payload = {
-                        "service": service_name,
+                        "service": app_name,
                         "counter": counter,
                         "timestamp": datetime.now(timezone.utc).isoformat(),
                         "temperature_c": round(20.0 + (counter % 10) * 0.35, 2),

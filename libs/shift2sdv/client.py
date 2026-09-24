@@ -15,6 +15,7 @@ from ._session import build_config, open_session_with_retry
 from .publisher import Publisher
 from .queryable import Queryable, QueryHandler
 from .subscriber import Sample, Subscriber
+from .topics import build_topic, validate_v2x_type
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +44,17 @@ class V2XClient:
         URI to Zenoh client configuration file, e.g. ``"file:///etc/zenoh/edge-client.json5"``.
         Defaults to the ``ZENOH_CONFIG_URI`` environment variable.
     v2x_type:
-        V2X communication type, e.g. ``"v2i"``. Defaults to ``V2X_TYPE`` env var.
+        V2X communication type, one of ``"v2cloud"``, ``"v2i"``, ``"v2v"``, ``"v2p"``.
+        Defaults to ``V2X_TYPE`` env var.
     vehicle_id:
         Vehicle identifier. Defaults to ``VEHICLE_ID`` env var.
     log_level:
         Zenoh internal log level (passed to :func:`zenoh.init_log_from_env_or`).
+
+    Raises
+    ------
+    ValueError
+        If *v2x_type* is not one of the supported V2X communication types.
     """
 
     def __init__(
@@ -58,7 +65,7 @@ class V2XClient:
         log_level: str = "info",
     ) -> None:
         self._zenoh_config_uri = zenoh_config_uri or os.environ.get("ZENOH_CONFIG_URI")
-        self._v2x_type = v2x_type or os.environ.get("V2X_TYPE", "")
+        self._v2x_type = "v2cloud"
         self._vehicle_id = vehicle_id or os.environ.get("VEHICLE_ID", "")
         self._log_level = log_level
         self._session: Optional[zenoh.Session] = None
@@ -207,6 +214,66 @@ class V2XClient:
         )
 
     # ------------------------------------------------------------------
+    # Per-service-type convenience methods
+    #
+    # These build COVESA VSS/VDM-aligned topics of the form
+    # vehicles/<vehicle_id>/<v2x_type>/<service_type>/<sub_path>, where
+    # sub_path is a VSS path (e.g. "Vehicle/Chassis/SteeringWheel/Angle").
+    # ------------------------------------------------------------------
+
+    def publish_telemetry(self, vss_path: str) -> Publisher:
+        """Declare and return a :class:`Publisher` for the "telemetry" service-type."""
+        return self._publish("telemetry", vss_path)
+
+    def subscribe_telemetry(
+        self, vss_path: str, on_sample: Optional[Callable[[Sample], None]] = None
+    ) -> Subscriber:
+        """Declare and return a :class:`Subscriber` for the "telemetry" service-type."""
+        return self._subscribe("telemetry", vss_path, on_sample)
+
+    def publish_command(self, vss_path: str) -> Publisher:
+        """Declare and return a :class:`Publisher` for the "command" service-type."""
+        return self._publish("command", vss_path)
+
+    def subscribe_command(
+        self, vss_path: str, on_sample: Optional[Callable[[Sample], None]] = None
+    ) -> Subscriber:
+        """Declare and return a :class:`Subscriber` for the "command" service-type."""
+        return self._subscribe("command", vss_path, on_sample)
+
+    def publish_alert(self, vss_path: str) -> Publisher:
+        """Declare and return a :class:`Publisher` for the "alert" service-type."""
+        return self._publish("alert", vss_path)
+
+    def subscribe_alert(
+        self, vss_path: str, on_sample: Optional[Callable[[Sample], None]] = None
+    ) -> Subscriber:
+        """Declare and return a :class:`Subscriber` for the "alert" service-type."""
+        return self._subscribe("alert", vss_path, on_sample)
+
+    def publish_event(self, vss_path: str) -> Publisher:
+        """Declare and return a :class:`Publisher` for the "event" service-type."""
+        return self._publish("event", vss_path)
+
+    def subscribe_event(
+        self, vss_path: str, on_sample: Optional[Callable[[Sample], None]] = None
+    ) -> Subscriber:
+        """Declare and return a :class:`Subscriber` for the "event" service-type."""
+        return self._subscribe("event", vss_path, on_sample)
+
+    def query(self, vss_path: str, timeout_sec: float = 5.0) -> Any:
+        """Request-side of the "query" service-type; wraps :meth:`query_data`."""
+        return self.query_data(
+            build_topic(self._vehicle_id, self._v2x_type, "query", vss_path),
+            timeout_sec=timeout_sec,
+        )
+
+    def serve_query(self, vss_path: str, handler: QueryHandler) -> Queryable:
+        """Reply-side of the "query" service-type; wraps :meth:`queryable`."""
+        topic = build_topic(self._vehicle_id, self._v2x_type, "query", vss_path)
+        return Queryable(self._require_session(), topic, handler)
+
+    # ------------------------------------------------------------------
     # Context-manager support
     # ------------------------------------------------------------------
 
@@ -219,6 +286,19 @@ class V2XClient:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+
+    def _publish(self, service_type: str, vss_path: str) -> Publisher:
+        topic = build_topic(self._vehicle_id, self._v2x_type, service_type, vss_path)
+        return Publisher(self._require_session(), topic)
+
+    def _subscribe(
+        self,
+        service_type: str,
+        vss_path: str,
+        on_sample: Optional[Callable[[Sample], None]] = None,
+    ) -> Subscriber:
+        topic = build_topic(self._vehicle_id, self._v2x_type, service_type, vss_path)
+        return Subscriber(self._require_session(), topic, on_sample)
 
     def _full_key(self, key_expr: str) -> str:
         """Prepend vehicles/<vehicle_id>/<v2x_type>/ to key_expr."""

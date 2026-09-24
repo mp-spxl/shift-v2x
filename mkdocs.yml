@@ -17,6 +17,7 @@ nav:
   - Development:
     - Tutorial: tutorial.md
     - SDK Reference: sdk-reference.md
+    - API Specification: api-spec.md
   - Deployment:
     - Docker Compose: docker-compose.md
     - Kubernetes: kubernetes.md

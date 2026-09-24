@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: SHIFT2SDV V2X Query Surface
+  version: "0.1.0"
+  description: |
+    Documents the request/reply "query" service-type exposed by the `shift2sdv`
+    SDK's `query()` (requester) and `serve_query()` (responder) convenience
+    methods, which wrap Eclipse Zenoh's get/queryable primitives.
+
+    **This is not a live HTTP endpoint.** No HTTP server is deployed by this
+    repository; the GET operation below is a documentation aid that models the
+    Zenoh request/reply exchange using familiar OpenAPI/HTTP semantics.
+  license:
+    name: Apache 2.0
+
+paths:
+  /vehicles/{vehicleId}/{v2xType}/query/{vssPath}:
+    get:
+      operationId: queryVssResource
+      summary: Request data for a VSS-addressed resource (shift2sdv `query()` / `serve_query()`).
+      parameters:
+        - $ref: '#/components/parameters/vehicleId'
+        - $ref: '#/components/parameters/v2xType'
+        - $ref: '#/components/parameters/vssPath'
+        - name: timeout_sec
+          in: query
+          required: false
+          schema:
+            type: number
+            format: float
+            default: 5.0
+          description: Query timeout in seconds (client-side only, not part of the wire protocol).
+      responses:
+        '200':
+          description: First reply received from the responder (shift2sdv `serve_query()` handler).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResponse'
+        '504':
+          description: No reply received within the timeout (raised as `RuntimeError` by the SDK).
+
+components:
+  parameters:
+    vehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Unique vehicle identifier (VIN or OEM-specific), e.g. WVWZZZ1JZXW000001.
+    v2xType:
+      name: v2xType
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [v2cloud, v2i, v2v, v2p]
+      description: V2X communication channel.
+    vssPath:
+      name: vssPath
+      in: path
+      required: true
+      schema:
+        type: string
+      description: >-
+        VSS path identifying the vehicle signal/resource, rooted at "Vehicle"
+        with PascalCase segments, e.g. Vehicle/OTA/Firmware.
+
+  schemas:
+    QueryResponse:
+      type: object
+      description: >-
+        Free-form JSON payload as returned by the `serve_query()` handler;
+        parsed by the SDK if it is valid JSON, otherwise returned as raw text.
+      additionalProperties: true
