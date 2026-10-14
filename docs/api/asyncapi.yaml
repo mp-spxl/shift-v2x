@@ -1,0 +1,134 @@
+asyncapi: 3.0.0
+info:
+  title: SHIFT2SDV V2X Pub/Sub Channels
+  version: "0.1.0"
+  description: |
+    Documents the COVESA VSS/VDM-aligned Zenoh pub/sub topics exposed by the
+    `shift2sdv` SDK's `publish_<service-type>()` / `subscribe_<service-type>()`
+    convenience methods. Transport is Eclipse Zenoh, not a message broker; this
+    document exists purely to visualize the channel/message contract.
+  license:
+    name: Apache 2.0
+
+defaultContentType: application/json
+
+servers:
+  zenoh:
+    host: '{zenohConnectEndpoint}'
+    protocol: zenoh
+    description: Zenoh router endpoint configured via the client's `ZENOH_CONFIG_URI`.
+    variables:
+      zenohConnectEndpoint:
+        description: Zenoh locator, e.g. tcp/edge-router:7447
+        default: tcp/edge-router:7447
+
+channels:
+  telemetry:
+    address: 'vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}'
+    description: Periodic vehicle signal readings (sensor/actuator state).
+    parameters:
+      vehicleId: { $ref: '#/components/parameters/vehicleId' }
+      v2xType: { $ref: '#/components/parameters/v2xType' }
+      vssPath: { $ref: '#/components/parameters/vssPath' }
+    messages:
+      telemetrySample:
+        $ref: '#/components/messages/vssSample'
+
+  command:
+    address: 'vehicles/{vehicleId}/{v2xType}/command/{vssPath}'
+    description: Directives instructing the vehicle (or cloud) to change state.
+    parameters:
+      vehicleId: { $ref: '#/components/parameters/vehicleId' }
+      v2xType: { $ref: '#/components/parameters/v2xType' }
+      vssPath: { $ref: '#/components/parameters/vssPath' }
+    messages:
+      commandSample:
+        $ref: '#/components/messages/vssSample'
+
+  alert:
+    address: 'vehicles/{vehicleId}/{v2xType}/alert/{vssPath}'
+    description: Anomaly/threshold notifications.
+    parameters:
+      vehicleId: { $ref: '#/components/parameters/vehicleId' }
+      v2xType: { $ref: '#/components/parameters/v2xType' }
+      vssPath: { $ref: '#/components/parameters/vssPath' }
+    messages:
+      alertSample:
+        $ref: '#/components/messages/vssSample'
+
+  event:
+    address: 'vehicles/{vehicleId}/{v2xType}/event/{vssPath}'
+    description: Discrete occurrences (e.g. door opened, trip started).
+    parameters:
+      vehicleId: { $ref: '#/components/parameters/vehicleId' }
+      v2xType: { $ref: '#/components/parameters/v2xType' }
+      vssPath: { $ref: '#/components/parameters/vssPath' }
+    messages:
+      eventSample:
+        $ref: '#/components/messages/vssSample'
+
+operations:
+  publishTelemetry:
+    action: send
+    channel: { $ref: '#/channels/telemetry' }
+    summary: Publish a telemetry sample (shift2sdv `publish_telemetry()`).
+  subscribeTelemetry:
+    action: receive
+    channel: { $ref: '#/channels/telemetry' }
+    summary: Receive telemetry samples (shift2sdv `subscribe_telemetry()`).
+
+  publishCommand:
+    action: send
+    channel: { $ref: '#/channels/command' }
+    summary: Publish a command (shift2sdv `publish_command()`).
+  subscribeCommand:
+    action: receive
+    channel: { $ref: '#/channels/command' }
+    summary: Receive commands (shift2sdv `subscribe_command()`).
+
+  publishAlert:
+    action: send
+    channel: { $ref: '#/channels/alert' }
+    summary: Publish an alert (shift2sdv `publish_alert()`).
+  subscribeAlert:
+    action: receive
+    channel: { $ref: '#/channels/alert' }
+    summary: Receive alerts (shift2sdv `subscribe_alert()`).
+
+  publishEvent:
+    action: send
+    channel: { $ref: '#/channels/event' }
+    summary: Publish an event (shift2sdv `publish_event()`).
+  subscribeEvent:
+    action: receive
+    channel: { $ref: '#/channels/event' }
+    summary: Receive events (shift2sdv `subscribe_event()`).
+
+components:
+  parameters:
+    vehicleId:
+      description: Unique vehicle identifier (VIN or OEM-specific), e.g. WVWZZZ1JZXW000001.
+    v2xType:
+      description: V2X communication channel.
+      enum: [v2cloud, v2i, v2v, v2p]
+    vssPath:
+      description: >-
+        VSS path identifying the vehicle signal/resource, rooted at "Vehicle"
+        with PascalCase segments, e.g. Vehicle/Chassis/SteeringWheel/Angle.
+
+  messages:
+    vssSample:
+      name: VssSample
+      title: VSS-addressed sample
+      summary: Payload exchanged on a vehicles/*/*/*/<vss-path> channel.
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/VssSamplePayload'
+
+  schemas:
+    VssSamplePayload:
+      type: object
+      description: >-
+        Free-form JSON payload as produced by the caller; shift2sdv serializes
+        dict/list payloads to JSON automatically (see Sample.payload).
+      additionalProperties: true

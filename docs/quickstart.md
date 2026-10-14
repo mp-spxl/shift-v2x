@@ -10,7 +10,7 @@ The example will start four Docker containers:
 
 ```mermaid
 flowchart LR
-    A["edge service"] --> B["edge router"] --> C["cloud router"] --> D["cloud service"]
+    A["edge app"] --> B["edge router"] --> C["cloud router"] --> D["cloud app"]
 ```
 
 ## Prerequisites

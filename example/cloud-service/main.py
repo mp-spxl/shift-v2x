@@ -23,8 +23,8 @@ def main() -> None:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    telemetry_keyexpr = os.environ.get("TELEMETRY_KEYEXPR", "demo/edge/**")
-    firmware_keyexpr = os.environ.get("ZENOH_FIRMWARE_KEYEXPR", "demo/cloud/firmware")
+    telemetry_vss_path = os.environ.get("TELEMETRY_VSS_PATH", "Vehicle/Powertrain/CombustionEngine/Speed")
+    firmware_vss_path = os.environ.get("FIRMWARE_VSS_PATH", "Vehicle/OTA/Firmware")
 
     stop = False
 
@@ -40,10 +40,10 @@ def main() -> None:
         def on_telemetry(sample: Sample) -> None:
             print(f"[cloud-service] telemetry from {sample.key_expr}: {sample.payload}")
 
-        with client.subscriber(telemetry_keyexpr, on_sample=on_telemetry) as sub, \
-             client.queryable(firmware_keyexpr, firmware_ota_handler) as qbl:
-            print(f"[cloud-service] Subscribed to '{telemetry_keyexpr}'")
-            print(f"[cloud-service] Queryable declared on '{firmware_keyexpr}'")
+        with client.subscribe_telemetry(telemetry_vss_path, on_sample=on_telemetry) as sub, \
+             client.serve_query(firmware_vss_path, firmware_ota_handler) as qbl:
+            print(f"[cloud-service] Subscribed to telemetry on '{telemetry_vss_path}'")
+            print(f"[cloud-service] Serving queries on '{firmware_vss_path}'")
 
             try:
                 while not stop:
