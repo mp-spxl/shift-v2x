@@ -95,16 +95,16 @@ Give both subjects the same rules. On the cloud router the peer is `router_edge`
 | Username | Allowed |
 |---|---|
 | `vss_bridge` | publish `shift2sdv/edge/vss/raw/**` |
-| `store_forward` | subscribe to raw VSS, publish `shift2sdv/vss/updates/**`, liveliness |
-| `router_cloud` | carry `shift2sdv/vss/updates/**` and liveliness across the link |
+| `store_forward` | subscribe to raw VSS, publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}`, liveliness |
+| `router_cloud` | carry `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` and liveliness across the link |
 
 ### Cloud router
 
 | Username | Allowed |
 |---|---|
-| `router_edge` | bring in `shift2sdv/vss/updates/**` and liveliness |
+| `router_edge` | bring in `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` and liveliness |
 | `ingestor` | subscribe to that stream and receive it |
-| `store_forward` | publish `shift2sdv/vss/updates/**` when it connects here instead of the edge |
+| `store_forward` | publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` when it connects here instead of the edge |
 
 ## Add a service
 
