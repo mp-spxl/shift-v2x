@@ -21,9 +21,9 @@ One identity per line, `username:password`:
 ```
 router_edge:change-me-router-edge
 router_cloud:change-me-router-cloud
-vss_bridge:change-me-vss-bridge
-store_forward:change-me-store-forward
-ingestor:change-me-ingestor
+client_1:change-me-client_1
+client_2:change-me-client_2
+client_3:change-me-client_3
 ```
 
 The username is the service name. `router_edge` and `router_cloud` must use the same password here and in the router file. Do not commit `credentials.txt`.
@@ -67,14 +67,14 @@ access_control: {
       permission: "allow",
       flows: ["ingress"],
       messages: ["put", "delete"],
-      key_exprs: ["shift2sdv/edge/vss/raw", "shift2sdv/edge/vss/raw/**"],
+      key_exprs: ["example/edge/vss/raw", "example/edge/vss/raw/**"],
     },
   ],
   subjects: [
-    { id: "vss_bridge", usernames: ["vss_bridge"] },
+    { id: "client_1", usernames: ["client_1"] },
   ],
   policies: [
-    { subjects: ["vss_bridge"], rules: ["vss-raw-pub"] },
+    { subjects: ["client_1"], rules: ["vss-raw-pub"] },
   ],
 },
 ```
@@ -85,26 +85,26 @@ The link allows TLS only (`protocols: ["tls"]`, `enable_mtls: true`). Peer route
 
 ```json5
 { id: "router_cloud", usernames: ["router_cloud"] },
-{ id: "router_cloud_tls", cert_common_names: ["zenoh.local", "zenoh.shift.spindoxlabs.it"] },
+{ id: "router_cloud_tls", cert_common_names: ["zenoh.local", "zenoh_cert"] },
 ```
 
 Give both subjects the same rules. On the cloud router the peer is `router_edge`, with common name `zenoh.local`.
 
-### Edge router
+### Edge router example
 
 | Username | Allowed |
 |---|---|
-| `vss_bridge` | publish `shift2sdv/edge/vss/raw/**` |
-| `store_forward` | subscribe to raw VSS, publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}`, liveliness |
+| `client_1` | publish `example/edge/vss/raw/**` |
+| `client_2` | subscribe to raw VSS, publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}`, liveliness |
 | `router_cloud` | carry `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` and liveliness across the link |
 
-### Cloud router
+### Cloud router example
 
 | Username | Allowed |
 |---|---|
 | `router_edge` | bring in `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` and liveliness |
-| `ingestor` | subscribe to that stream and receive it |
-| `store_forward` | publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` when it connects here instead of the edge |
+| `client_3` | subscribe to that stream and receive it |
+| `client_2` | publish `vehicles/{vehicleId}/{v2xType}/telemetry/{vssPath}` when it connects here instead of the edge |
 
 ## Add a service
 
