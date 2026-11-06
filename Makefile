@@ -14,7 +14,8 @@ stop:
 	docker compose -f example/docker-compose.yml down
 
 test:
-	. .venv/bin/activate && python3 -m pytest libs/tests
+	if [ -f .venv/bin/activate ]; then . .venv/bin/activate; fi; \
+	python3 -m pytest libs/tests
 
 
 # K8s setup
