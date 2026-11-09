@@ -1,7 +1,7 @@
 {
   mode: "router",
   listen: {
-    endpoints: ["tls/0.0.0.0:7448"],
+    endpoints: ["tls/0.0.0.0:7448", "tcp/0.0.0.0:7449"],
   },
   connect: {
     endpoints: [],

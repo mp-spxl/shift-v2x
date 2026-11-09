@@ -4,6 +4,7 @@
     endpoints: ["tcp/0.0.0.0:7447"],
   },
   connect: {
+    // mTLS endpoint (primary) plus a plain WebSocket fallback endpoint
     endpoints: ["tls/<cloud router IP or domain>:443"],
   },
   transport: {

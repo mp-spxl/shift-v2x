@@ -142,15 +142,11 @@ securityContext: {}
 
 # Kubernetes Service configuration for the router.
 service:
-  # NodePort exposes the router outside the cluster; use ClusterIP for internal-only access.
-  type: NodePort
+  type: ClusterIP
   # Service port exposed on the ClusterIP (Zenoh TLS port).
   port: 7448
   # Container port the Zenoh router listens on.
   targetPort: 7448
-  # Static NodePort number (only used when type is NodePort).
-  # Must be in the range 30000–32767.
-  nodePort: 31699
   protocol: TCP
 
 # TLS configuration for the Zenoh router.
@@ -212,9 +208,3 @@ tolerations: []
 affinity: {}
 
 ```
-
-## Exposing the Zenoh Router
-
-Zenoh communication over TCP/UDP requires Layer 4 (transport-layer) routing to the Zenoh Router service.
-
-By default, the Helm chart exposes the router endpoint by creating a Kubernetes NodePort Service, which binds a port on each cluster node and forwards incoming TCP/UDP traffic to the corresponding port of the Zenoh Router Service within the cluster.

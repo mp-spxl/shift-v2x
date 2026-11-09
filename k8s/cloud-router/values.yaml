@@ -35,15 +35,11 @@ securityContext: {}
 
 # Kubernetes Service configuration for the router.
 service:
-  # NodePort exposes the router outside the cluster; use ClusterIP for internal-only access.
-  type: NodePort
+  type: ClusterIP
   # Service port exposed on the ClusterIP (Zenoh TLS port).
   port: 7448
   # Container port the Zenoh router listens on.
   targetPort: 7448
-  # Static NodePort number (only used when type is NodePort).
-  # Must be in the range 30000–32767.
-  nodePort: 31699
   protocol: TCP
 
 # TLS configuration for the Zenoh router.
@@ -56,11 +52,14 @@ tls:
   secretName: "cloud-router-tls-secret"
 
 # Ingress configuration for exposing the router via an Ingress controller.
+# Note: Ingress controller must support SSL passthrough for mTLS to work correctly.
 ingress:
-  enabled: false
-  className: ""
-  annotations: {}
-  host: ""
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+  host: "<cloud address>"
   tls:
     enabled: false
     secretName: ""
