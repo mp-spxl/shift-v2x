@@ -22,6 +22,7 @@ nav:
     - Docker Compose: docker-compose.md
     - Kubernetes: kubernetes.md
     - TLS authentication: tls.md
+    - Access control: acl.md
   - Troubleshooting: troubleshooting.md
 markdown_extensions:
   - admonition
