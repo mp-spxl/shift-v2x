@@ -1,0 +1,15 @@
+services:
+  edge-service:
+    build:
+      context: ../..
+      dockerfile: shift-v2x/example/Dockerfile.shift2sdv
+    environment:
+      SHIFT2SDV_DASHBOARD_ENABLED: "true"
+      SHIFT2SDV_ZENOH_ENDPOINT: tls/zenoh.local:7447
+      SHIFT2SDV_KEYEXPR: shift2sdv/vss/updates
+      SHIFT2SDV_ZENOH_ROLE: store_forward
+    extra_hosts:
+      - "zenoh.local:host-gateway"
+    volumes:
+      - ../../SHIFT2SDV/config/acl/credentials.txt:/etc/zenoh/acl/credentials.txt:ro
+      - ../../SHIFT2SDV/config/tls:/etc/zenoh/tls:ro

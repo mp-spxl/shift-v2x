@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+ENV PYTHONPATH=/app
+
+WORKDIR /app
+
+COPY shift-v2x/libs/ /libs/
+RUN pip install --no-cache-dir /libs/
+
+COPY shift-v2x/example/requirements.txt requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY shift-v2x/example/edge-service edge-service
+COPY SHIFT2SDV/services/zenoh_common ./zenoh_common

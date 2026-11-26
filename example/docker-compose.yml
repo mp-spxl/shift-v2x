@@ -21,7 +21,7 @@ services:
       TELEMETRY_VSS_PATH: Vehicle/Powertrain/CombustionEngine/Speed
       FIRMWARE_VSS_PATH: Vehicle/OTA/Firmware
       PYTHONUNBUFFERED: "1"
-      LOG_LEVEL: "DEBUG"
+      LOG_LEVEL: "INFO"
     volumes:
       - ./edge-service/zenoh-config.json5:/etc/zenoh/config.json5:ro
     networks:
@@ -44,7 +44,7 @@ services:
       PYTHONUNBUFFERED: "1"
       TELEMETRY_VSS_PATH: Vehicle/Powertrain/CombustionEngine/Speed
       FIRMWARE_VSS_PATH: Vehicle/OTA/Firmware
-      LOG_LEVEL: "DEBUG"
+      LOG_LEVEL: "INFO"
     volumes:
       - ./cloud-service/zenoh-config.json5:/etc/zenoh/config.json5:ro
     networks:
