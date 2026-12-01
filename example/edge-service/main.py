@@ -46,7 +46,7 @@ def main() -> None:
     app_name = os.environ.get("EDGE_APP_NAME", "edge-app")
     firmware_vss_path = os.environ.get("FIRMWARE_VSS_PATH", "Vehicle/OTA/Firmware")
     telemetry_vss_path = os.environ.get("TELEMETRY_VSS_PATH", "Vehicle/Powertrain/CombustionEngine/Speed")
-    vehicle_id = os.environ.get("VEHICLE_ID", "")
+    vehicle_id = os.environ.get("VEHICLE_ID", "VIN123456789")
     dashboard_enabled = _dashboard_integration_enabled()
 
     stop = False
