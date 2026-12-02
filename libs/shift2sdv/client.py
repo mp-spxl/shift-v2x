@@ -8,14 +8,13 @@ import os
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
-import requests
 import zenoh
 
-from ._session import build_config, open_session_with_retry
+from ._session import open_session_with_retry
 from .publisher import Publisher
 from .queryable import Queryable, QueryHandler
 from .subscriber import Sample, Subscriber
-from .topics import build_topic, validate_v2x_type
+from .topics import V2X_TYPES, build_topic, validate_v2x_type
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +64,12 @@ class V2XClient:
         log_level: str = "info",
     ) -> None:
         self._zenoh_config_uri = zenoh_config_uri or os.environ.get("ZENOH_CONFIG_URI")
-        self._v2x_type = "v2cloud"
+        resolved_v2x_type = v2x_type or os.environ.get("V2X_TYPE")
+        if resolved_v2x_type is None:
+            raise ValueError(
+                f"invalid v2x_type {resolved_v2x_type!r}; must be one of {sorted(V2X_TYPES)}"
+            )
+        self._v2x_type = validate_v2x_type(resolved_v2x_type)
         self._vehicle_id = vehicle_id or os.environ.get("VEHICLE_ID", "")
         self._log_level = log_level
         self._session: Optional[zenoh.Session] = None

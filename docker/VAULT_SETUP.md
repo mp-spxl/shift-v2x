@@ -1,6 +1,6 @@
-# HashiCorp Vault Setup for Certificate Management
+# OpenBao Setup for Certificate Management
 
-This guide explains how to use HashiCorp Vault with Docker Compose to securely store and manage TLS certificates for your Zenoh cloud and edge routers.
+This guide explains how to use OpenBao with Docker Compose to securely store and manage TLS certificates for your Zenoh cloud and edge routers.
 
 ## Quick Start
 
@@ -12,7 +12,9 @@ docker compose -f docker/docker-compose.vault.yml up -d
 
 This starts:
 - **Vault server** on `http://localhost:8200`
-- **Vault data volume** for persistent storage
+- **Vault dev server** with the fixed local token `zenoh-dev-token`
+
+Dev mode keeps data in memory, so secrets are lost when the container stops. Use it only for local development; the mounted data volume does not make dev-mode data persistent.
 
 ### 2. Initialize Vault (Dev Mode)
 
@@ -24,7 +26,7 @@ export VAULT_TOKEN=zenoh-dev-token
 ./scripts/vault-init.sh dev
 ```
 
-For production-like setup (generates unseal keys):
+Do not run the production initialization command against this dev server. A production-like deployment requires a non-dev Vault configuration with persistent storage; configure that first, then initialize it:
 
 ```bash
 ./scripts/vault-init.sh prod
@@ -100,9 +102,9 @@ curl -X GET http://localhost:8200/v1/secret/data/tls/cloud-router \
   -H "X-Vault-Token: zenoh-dev-token" | jq '.data.data.certificate'
 ```
 
-## Vault Web UI
+## OpenBao Web UI
 
-Access the Vault UI at `http://localhost:8201` (or your configured port):
+Access the OpenBao UI at `http://localhost:8201` (or your configured port):
 
 1. Click "Method" and select "Token"
 2. Enter token: `zenoh-dev-token`
@@ -128,45 +130,6 @@ When certificates expire or need rotation:
    ./scripts/vault-retrieve-certs.sh --all config/tls
    docker compose restart
    ```
-
-## Production Deployment
-
-### Security Best Practices
-
-1. **Enable TLS for Vault**:
-   - Update `docker/config/vault/vault.hcl`
-   - Uncomment the TLS listener section
-   - Update `docker-compose.vault.yml` to mount certificates
-
-2. **Proper Initialization**:
-   - Use production mode (`vault-init.sh prod`)
-   - Store unseal keys securely (offline, encrypted)
-   - Rotate root token periodically
-
-3. **Authentication Methods**:
-   - Replace static tokens with AppRole authentication
-   - Use Kubernetes auth for K8s deployments
-   - Enable audit logging
-
-4. **Backup Strategy**:
-   ```bash
-   # Regular backup of Vault data
-   docker compose -f docker/docker-compose.vault.yml exec vault \
-     vault operator raft snapshot save /vault/data/backup-$(date +%s).snapshot
-   ```
-
-5. **Environment Separation**:
-   - Development: In-memory with static tokens
-   - Staging/Prod: Persistent storage, secure auth, audit logging
-
-### Example Production Configuration
-
-See `VAULT_PRODUCTION.md` for a complete production setup with:
-- TLS listener
-- File storage backend
-- AppRole authentication
-- Audit logging
-- Backup procedures
 
 ## Troubleshooting
 
@@ -223,6 +186,6 @@ docker compose -f docker/docker-compose.vault.yml down --keep-data
 
 ## References
 
-- [HashiCorp Vault Documentation](https://www.vaultproject.io/docs)
-- [Vault Docker Documentation](https://www.vaultproject.io/docs/platform/k8s/run)
-- [Vault KV Secrets Engine v2](https://www.vaultproject.io/docs/secrets/kv/kv-v2)
+- [OpenBao Documentation](https://openbao.org/docs/)
+- [OpenBao Docker Image](https://hub.docker.com/r/openbao/openbao)
+- [OpenBao API Documentation](https://openbao.org/api-docs/)

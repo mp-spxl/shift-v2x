@@ -90,6 +90,7 @@ described below are unaffected: they keep the original 3-segment prefix
 |---|---|---|
 | `ZENOH_CONFIG_URI` | (required) | URI to the Zenoh client config file |
 | `VEHICLE_ID` | `""` | Vehicle identifier used in the key prefix |
+| `V2X_TYPE` | (required unless passed to constructor) | V2X communication channel |
 
 ### Per-service-type usage
 

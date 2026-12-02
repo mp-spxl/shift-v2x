@@ -155,11 +155,18 @@ def test_client_open_factories_and_close(monkeypatch):
     assert session.closed
 
 
-def test_client_requires_valid_v2x_type():
+def test_client_requires_valid_v2x_type(monkeypatch):
+    monkeypatch.delenv("V2X_TYPE", raising=False)
     with pytest.raises(ValueError, match="invalid v2x_type"):
         V2XClient(v2x_type="bogus")
     with pytest.raises(ValueError, match="invalid v2x_type"):
         V2XClient()
+
+
+def test_client_v2x_type_from_environment(monkeypatch):
+    monkeypatch.setenv("V2X_TYPE", "v2v")
+    client = V2XClient(vehicle_id="car-7")
+    assert client._full_key("event") == "vehicles/car-7/v2v/event"
 
 
 def test_client_requires_configuration_and_open_session():

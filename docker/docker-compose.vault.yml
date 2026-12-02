@@ -2,34 +2,22 @@ version: '3.9'
 
 services:
   vault:
-    image: vault:latest
+    image: openbao/openbao:latest
     container_name: zenoh-vault
     ports:
       - "8200:8200"
     environment:
       VAULT_DEV_ROOT_TOKEN_ID: "zenoh-dev-token"
       VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+      BAO_DEV_ROOT_TOKEN_ID: "zenoh-dev-token"
+      BAO_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
     volumes:
       - vault-data:/vault/data
       - ../config/vault:/vault/config:ro
       - ../config/tls:/vault/tls:ro
     cap_add:
       - IPC_LOCK
-    entrypoint: vault server -config=/vault/config/vault.hcl
-    networks:
-      - zenoh
-
-  # Optional: Vault UI for easier certificate management
-  vault-ui:
-    image: vault:latest
-    container_name: zenoh-vault-ui
-    depends_on:
-      - vault
-    ports:
-      - "8201:8200"
-    environment:
-      VAULT_ADDR: "http://vault:8200"
-    command: /bin/sh -c "while true; do sleep 1; done"
+    command: ["server", "-dev"]
     networks:
       - zenoh
 
